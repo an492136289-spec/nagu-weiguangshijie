@@ -1,0 +1,2766 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>校园微光守护者 · 3D方块世界反霸凌冒险</title>
+  <style>
+    :root {
+      --sky-top: #73c8ff;
+      --sky-mid: #b7e6ff;
+      --sky-bot: #e6f7ff;
+      --mc-grass: #52a535;
+      --mc-grass-dark: #3b7d23;
+      --mc-dirt: #866043;
+      --mc-wood: #c59b62;
+      --mc-gold: #ffbe2e;
+      --mc-gold-dark: #d98a00;
+      --mc-blue: #3898ff;
+      --mc-blue-dark: #1d6fd6;
+      --mc-red: #ef5350;
+      --mc-purple: #8b5cf6;
+      --card-bg: rgba(255, 255, 255, 0.96);
+      --text-main: #243447;
+      --text-sub: #5c7085;
+      --border-soft: #d9e8f5;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+      color: var(--text-main);
+      background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 52%, var(--sky-bot) 100%);
+      overflow-x: hidden;
+    }
+
+    /* 外围动态蓝天、云朵、太阳与纸飞机装饰（桌面端更明显，手机端柔和衬底） */
+    .outer-backdrop {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+
+    .bg-sun {
+      position: absolute;
+      top: 28px;
+      right: 6vw;
+      width: 68px;
+      height: 68px;
+      background: #ffe055;
+      box-shadow: 0 0 0 8px rgba(255, 224, 85, 0.35), 0 0 36px rgba(255, 210, 60, 0.7);
+      border: 4px solid #fff7b8;
+      animation: sunFloat 5s ease-in-out infinite;
+    }
+
+    .bg-cloud {
+      position: absolute;
+      background: rgba(255, 255, 255, 0.88);
+      height: 26px;
+      box-shadow: 0 6px 0 rgba(190, 225, 250, 0.65);
+    }
+    .bg-cloud::before, .bg-cloud::after {
+      content: "";
+      position: absolute;
+      background: rgba(255, 255, 255, 0.92);
+    }
+    .cloud-1 { top: 44px; left: -120px; width: 96px; animation: driftRight 34s linear infinite; }
+    .cloud-1::before { width: 44px; height: 18px; top: -14px; left: 16px; }
+    .cloud-2 { top: 130px; left: -160px; width: 124px; animation: driftRight 46s linear infinite 12s; }
+    .cloud-2::before { width: 54px; height: 20px; top: -16px; left: 32px; }
+    .cloud-3 { top: 240px; left: -100px; width: 82px; animation: driftRight 38s linear infinite 22s; opacity: 0.75; }
+
+    .paper-plane {
+      position: absolute;
+      width: 44px;
+      height: 44px;
+      left: -60px;
+      top: 16%;
+      animation: planeFly 16s linear infinite;
+      opacity: 0.92;
+    }
+    .paper-plane-2 {
+      top: 66%;
+      width: 34px;
+      height: 34px;
+      animation: planeFly2 21s linear infinite 7s;
+      opacity: 0.78;
+    }
+
+    .bg-hills {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 76px;
+      background:
+        repeating-linear-gradient(90deg, #5eb83d 0 28px, #52a535 28px 56px);
+      border-top: 8px solid #79cf52;
+      box-shadow: inset 0 -22px 0 #866043;
+      opacity: 0.45;
+    }
+
+    @keyframes sunFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+    @keyframes driftRight {
+      from { transform: translateX(0); }
+      to { transform: translateX(calc(100vw + 220px)); }
+    }
+    @keyframes planeFly {
+      0% { transform: translate(0, 0) rotate(8deg); }
+      25% { transform: translate(28vw, -22px) rotate(14deg); }
+      50% { transform: translate(56vw, 10px) rotate(4deg); }
+      75% { transform: translate(84vw, -18px) rotate(12deg); }
+      100% { transform: translate(calc(100vw + 120px), -6px) rotate(8deg); }
+    }
+    @keyframes planeFly2 {
+      0% { transform: translate(0, 0) rotate(6deg); }
+      50% { transform: translate(54vw, -28px) rotate(12deg); }
+      100% { transform: translate(calc(100vw + 120px), -10px) rotate(5deg); }
+    }
+
+    /* 主容器：手机竖屏全屏适配，电脑端居中精致画框 */
+    .app-wrapper {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 0;
+    }
+
+    .phone-shell {
+      width: 100%;
+      max-width: 448px;
+      min-height: 100vh;
+      background: linear-gradient(180deg, #f3faff 0%, #ffffff 30%, #f7fbff 100%);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    @media (min-width: 520px) {
+      .app-wrapper {
+        padding: 18px 12px 22px;
+      }
+      .phone-shell {
+        min-height: calc(100vh - 40px);
+        border-radius: 28px;
+        border: 5px solid #ffffff;
+        box-shadow: 0 20px 55px rgba(24, 78, 128, 0.22), 0 0 0 2px rgba(82, 165, 53, 0.22);
+      }
+    }
+
+    /* 顶部控制栏 */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: linear-gradient(135deg, #2d7d46 0%, #3d9a54 100%);
+      color: #ffffff;
+      border-bottom: 3px solid #246337;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .brand-mini {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+    .brand-cube {
+      width: 24px;
+      height: 24px;
+      border-radius: 5px;
+      background: linear-gradient(180deg, #74d14c 0 38%, #8b5e3c 38% 100%);
+      border: 2px solid #fff;
+      box-shadow: 0 2px 0 rgba(0,0,0,0.2);
+      flex-shrink: 0;
+    }
+    .brand-text {
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .audio-controls {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .pill-btn {
+      border: none;
+      background: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: transform 0.12s, background 0.15s;
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+    }
+    .pill-btn:active { transform: scale(0.95); }
+    .pill-btn.active {
+      background: #ffbe2e;
+      color: #3d2600;
+      border-color: #fff3c4;
+    }
+
+    /* 页面切换 */
+    .screen {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+    }
+    .screen.active {
+      display: flex;
+    }
+
+    /* ==================== 首页 ==================== */
+    .home-body {
+      padding: 14px 16px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
+    }
+
+    .hero-card {
+      position: relative;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 3px solid #d5e8f8;
+      background: #87ceeb;
+      box-shadow: 0 8px 20px rgba(45, 110, 165, 0.14);
+    }
+
+    #home-3d-wrap {
+      width: 100%;
+      height: 205px;
+      position: relative;
+      touch-action: pan-y;
+      cursor: grab;
+    }
+    #home-3d-wrap:active { cursor: grabbing; }
+
+    .hero-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(20, 42, 66, 0.72);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      backdrop-filter: blur(4px);
+      pointer-events: none;
+    }
+    .drag-tip {
+      position: absolute;
+      bottom: 8px;
+      right: 10px;
+      background: rgba(255, 255, 255, 0.85);
+      color: #2b4c6f;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      pointer-events: none;
+    }
+
+    .title-block {
+      text-align: center;
+      padding: 2px 4px;
+    }
+    .main-title {
+      font-size: 23px;
+      font-weight: 900;
+      color: #1f4e79;
+      letter-spacing: 0.6px;
+      line-height: 1.25;
+    }
+    .sub-title {
+      margin-top: 4px;
+      font-size: 13px;
+      color: var(--text-sub);
+      line-height: 1.45;
+    }
+
+    .form-card {
+      background: #ffffff;
+      border: 2px solid var(--border-soft);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 4px 14px rgba(34, 77, 118, 0.06);
+    }
+
+    .input-row {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .input-row label {
+      font-size: 13px;
+      font-weight: 800;
+      color: #2b4a67;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .text-input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 2px solid #d4e4f4;
+      border-radius: 11px;
+      font-size: 15px;
+      color: var(--text-main);
+      background: #f9fcff;
+      outline: none;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .text-input:focus {
+      border-color: var(--mc-blue);
+      background: #ffffff;
+    }
+
+    .grade-pills {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+    }
+    .grade-pill {
+      border: 2px solid #d4e4f4;
+      background: #f5faff;
+      color: #3a5672;
+      font-size: 13px;
+      font-weight: 800;
+      padding: 8px 4px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.14s;
+    }
+    .grade-pill.selected {
+      background: #3898ff;
+      color: #ffffff;
+      border-color: #1d6fd6;
+      box-shadow: 0 3px 0 #1d6fd6;
+      transform: translateY(-1px);
+    }
+
+    .start-btn {
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      padding: 14px 16px;
+      font-size: 17px;
+      font-weight: 900;
+      color: #ffffff;
+      background: linear-gradient(180deg, #5ec43f 0%, #449e2b 100%);
+      box-shadow: 0 5px 0 #2e711c, 0 10px 20px rgba(68, 158, 43, 0.28);
+      cursor: pointer;
+      letter-spacing: 0.8px;
+      transition: transform 0.1s, box-shadow 0.1s;
+    }
+    .start-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #2e711c;
+    }
+
+    /* ==================== 游戏主界面 ==================== */
+    .game-body {
+      padding: 10px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    /* 玩家信息 + 星星计数 */
+    .status-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #ffffff;
+      border: 2px solid #dcebf8;
+      border-radius: 13px;
+      padding: 7px 11px;
+      gap: 8px;
+    }
+    .player-meta {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #284b6e;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .star-counter {
+      background: #fff7dc;
+      border: 1.5px solid #ffd56b;
+      color: #a66200;
+      font-size: 12.5px;
+      font-weight: 900;
+      padding: 3px 9px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    /* 游戏进度表：4列×2行 黄金比例字号 */
+    .progress-box {
+      background: #ffffff;
+      border: 2px solid #dcebf8;
+      border-radius: 14px;
+      padding: 8px 10px 9px;
+    }
+    .progress-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 7px;
+    }
+    .progress-title {
+      font-size: 14px;
+      font-weight: 900;
+      color: #1f486e;
+    }
+    .progress-hint {
+      font-size: 12px;
+      font-weight: 600;
+      color: #6c849c;
+    }
+    .level-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .lvl-pill {
+      border: 1.5px solid #d7e6f4;
+      background: #f5f9fe;
+      color: #536e88;
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 6px 2px;
+      border-radius: 9px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      transition: all 0.14s;
+    }
+    .lvl-pill.current {
+      background: #3898ff;
+      color: #ffffff;
+      border-color: #1d6fd6;
+      box-shadow: 0 2px 0 #1d6fd6;
+    }
+    .lvl-pill.done {
+      background: #edf9e7;
+      color: #2f7a1c;
+      border-color: #9dd886;
+    }
+    .lvl-pill.done.current {
+      background: #3898ff;
+      color: #ffffff;
+      border-color: #1d6fd6;
+    }
+
+    /* 3D 剧场视口 */
+    .stage-card {
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 3px solid #cbe2f6;
+      background: #87ceeb;
+      box-shadow: 0 6px 18px rgba(34, 88, 138, 0.14);
+    }
+    #game-3d-wrap {
+      width: 100%;
+      height: 220px;
+      position: relative;
+      touch-action: pan-y;
+      cursor: grab;
+    }
+    #game-3d-wrap:active { cursor: grabbing; }
+
+    .scene-tag {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: rgba(20, 38, 58, 0.76);
+      color: #ffffff;
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      pointer-events: none;
+    }
+    .scene-replay-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      border: none;
+      background: rgba(255, 255, 255, 0.9);
+      color: #1e4b7a;
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 4px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    }
+    .scene-replay-btn:active { transform: scale(0.95); }
+
+    .stage-shake {
+      animation: stageShake 0.42s ease-in-out;
+    }
+    @keyframes stageShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    /* 剧情对话框 */
+    .story-card {
+      background: #ffffff;
+      border: 2px solid #d5e6f5;
+      border-radius: 16px;
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 4px 12px rgba(29, 76, 122, 0.06);
+    }
+    .story-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .speaker-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #eaf4ff;
+      color: #195ca6;
+      font-size: 12.5px;
+      font-weight: 900;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .speak-btn {
+      border: 1.5px solid #cfe2f5;
+      background: #f6faff;
+      color: #245a90;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .speak-btn:active { transform: scale(0.96); }
+
+    .story-text {
+      font-size: 14.5px;
+      line-height: 1.62;
+      color: #223548;
+      font-weight: 500;
+    }
+    .story-question {
+      font-size: 14px;
+      font-weight: 900;
+      color: #1c538a;
+      background: #f2f8ff;
+      border-left: 4px solid #3898ff;
+      padding: 7px 10px;
+      border-radius: 0 9px 9px 0;
+    }
+
+    /* 选项列表 */
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .option-btn {
+      width: 100%;
+      text-align: left;
+      background: #ffffff;
+      border: 2px solid #d2e4f4;
+      border-radius: 13px;
+      padding: 11px 12px;
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      cursor: pointer;
+      transition: all 0.14s;
+      box-shadow: 0 3px 0 #d2e4f4;
+    }
+    .option-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #d2e4f4;
+    }
+    .option-letter {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background: #eaf3fc;
+      color: #1e62ab;
+      font-size: 13px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .option-text {
+      font-size: 14px;
+      line-height: 1.48;
+      color: #23374b;
+      font-weight: 700;
+    }
+    .option-btn.selected-correct {
+      background: #eefbe8;
+      border-color: #52a535;
+      box-shadow: 0 3px 0 #3f8426;
+    }
+    .option-btn.selected-correct .option-letter {
+      background: #52a535;
+      color: #ffffff;
+    }
+    .option-btn.selected-wrong {
+      background: #fff2f1;
+      border-color: #ef6461;
+      box-shadow: 0 3px 0 #d14340;
+    }
+    .option-btn.selected-wrong .option-letter {
+      background: #ef6461;
+      color: #ffffff;
+    }
+    .option-btn:disabled {
+      cursor: default;
+      opacity: 0.92;
+    }
+
+    /* 反馈与时光回溯/过关面板 */
+    .feedback-box {
+      display: none;
+      border-radius: 15px;
+      padding: 13px;
+      flex-direction: column;
+      gap: 9px;
+      animation: popIn 0.22s ease-out;
+    }
+    .feedback-box.show { display: flex; }
+    .feedback-box.good {
+      background: linear-gradient(180deg, #f0fce9 0%, #e4f8da 100%);
+      border: 2px solid #69be4a;
+    }
+    .feedback-box.bad {
+      background: linear-gradient(180deg, #fff5f4 0%, #ffebe8 100%);
+      border: 2px solid #f07b78;
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .fb-title {
+      font-size: 15.5px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .feedback-box.good .fb-title { color: #2a6e16; }
+    .feedback-box.bad .fb-title { color: #b9332f; }
+
+    .fb-desc {
+      font-size: 13.8px;
+      line-height: 1.58;
+      color: #293c4f;
+    }
+    .fb-tip {
+      background: rgba(255, 255, 255, 0.85);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #1f4d78;
+      font-weight: 700;
+    }
+    .star-reward-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      align-self: flex-start;
+      background: linear-gradient(90deg, #fff2b2 0%, #ffe072 100%);
+      border: 1.5px solid #e7a918;
+      color: #7c4900;
+      font-size: 13px;
+      font-weight: 900;
+      padding: 5px 11px;
+      border-radius: 999px;
+    }
+
+    .action-btn {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 15px;
+      font-weight: 900;
+      color: #ffffff;
+      cursor: pointer;
+      letter-spacing: 0.4px;
+    }
+    .action-btn.next-btn {
+      background: linear-gradient(180deg, #47a3ff 0%, #2077d9 100%);
+      box-shadow: 0 4px 0 #1556a3;
+    }
+    .action-btn.rewind-btn {
+      background: linear-gradient(180deg, #9d6dff 0%, #7442db 100%);
+      box-shadow: 0 4px 0 #5528b2;
+    }
+    .action-btn:active {
+      transform: translateY(2px);
+    }
+
+    /* ==================== 通关截屏证书页 ==================== */
+    .cert-body {
+      padding: 12px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 11px;
+      flex: 1;
+    }
+
+    .screenshot-hint {
+      background: #e8f5ff;
+      color: #1a5b9c;
+      border: 1.5px solid #b8dcfa;
+      font-size: 12.5px;
+      font-weight: 800;
+      padding: 6px 12px;
+      border-radius: 999px;
+      text-align: center;
+    }
+
+    /* 一屏完整清爽的截屏证书卡片 */
+    .cert-card {
+      width: 100%;
+      background: linear-gradient(180deg, #fffdf5 0%, #fffaf0 65%, #fff5dc 100%);
+      border: 4px solid #e2a72e;
+      border-radius: 20px;
+      padding: 14px 14px 16px;
+      position: relative;
+      box-shadow: 0 10px 28px rgba(173, 120, 14, 0.18), inset 0 0 0 2px #f7db8e;
+      overflow: hidden;
+    }
+    .cert-corner {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border: 3px solid #d49017;
+    }
+    .c-tl { top: 8px; left: 8px; border-right: none; border-bottom: none; }
+    .c-tr { top: 8px; right: 8px; border-left: none; border-bottom: none; }
+    .c-bl { bottom: 8px; left: 8px; border-right: none; border-top: none; }
+    .c-br { bottom: 8px; right: 8px; border-left: none; border-top: none; }
+
+    .cert-top-tag {
+      text-align: center;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #a46a08;
+      letter-spacing: 1.4px;
+    }
+    .cert-heading {
+      text-align: center;
+      font-size: 22px;
+      font-weight: 900;
+      color: #8f4e00;
+      margin-top: 2px;
+      letter-spacing: 1px;
+    }
+
+    .cert-3d-badge {
+      width: 100%;
+      height: 120px;
+      border-radius: 13px;
+      overflow: hidden;
+      margin: 10px 0 9px;
+      border: 2px solid #eed082;
+      background: #87ceeb;
+      position: relative;
+    }
+
+    .cert-recipient {
+      text-align: center;
+      background: rgba(255, 255, 255, 0.84);
+      border: 1.5px dashed #e3b24c;
+      border-radius: 12px;
+      padding: 9px 10px;
+    }
+    .cert-school {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #5b6d80;
+    }
+    .cert-name {
+      font-size: 22px;
+      font-weight: 900;
+      color: #1c538a;
+      margin: 2px 0;
+    }
+    .cert-award-line {
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: #3d4f63;
+      font-weight: 700;
+    }
+
+    .cert-stars-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+      margin: 10px 0;
+    }
+    .cert-star-item {
+      background: #fff6d4;
+      border: 1px solid #f0c95c;
+      border-radius: 8px;
+      padding: 5px 2px;
+      text-align: center;
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #7d4c00;
+      line-height: 1.25;
+    }
+
+    .cert-mantra {
+      background: #ffffff;
+      border-radius: 11px;
+      border: 1.5px solid #f0d797;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+    }
+    .cert-mantra-title {
+      font-size: 12px;
+      font-weight: 900;
+      color: #2f7a1c;
+      margin-bottom: 4px;
+    }
+    .cert-mantra-lines {
+      font-size: 11.8px;
+      line-height: 1.58;
+      color: #31475c;
+      font-weight: 700;
+    }
+
+    .cert-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding-top: 4px;
+      position: relative;
+    }
+    .cert-sign {
+      font-size: 11.5px;
+      line-height: 1.55;
+      color: #5b4930;
+      font-weight: 700;
+    }
+    .cert-stamp {
+      width: 68px;
+      height: 68px;
+      border: 3px solid rgba(209, 43, 43, 0.8);
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: rgba(209, 43, 43, 0.88);
+      font-size: 10.5px;
+      font-weight: 900;
+      line-height: 1.2;
+      transform: rotate(-14deg);
+      background: rgba(255, 240, 240, 0.45);
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .restart-btn {
+      width: 100%;
+      border: 2px solid #c5ddf3;
+      background: #ffffff;
+      color: #245a90;
+      font-size: 14.5px;
+      font-weight: 900;
+      padding: 11px;
+      border-radius: 13px;
+      cursor: pointer;
+    }
+    .restart-btn:active { background: #eef6ff; }
+
+    /* 全页唯一一行署名栏 */
+    .global-footer {
+      text-align: center;
+      padding: 9px 12px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #5b7288;
+      background: #f4f9fe;
+      border-top: 1px solid #e1edf7;
+      flex-shrink: 0;
+    }
+
+    /* 2.5D 降级提示条（仅极端断网加载不了 Three.js 时才出现） */
+    .fallback-note {
+      position: absolute;
+      bottom: 6px;
+      left: 8px;
+      font-size: 10.5px;
+      background: rgba(0,0,0,0.45);
+      color: #fff;
+      padding: 2px 7px;
+      border-radius: 999px;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <!-- 外部动态天空与纸飞机背景 -->
+  <div class="outer-backdrop" aria-hidden="true">
+    <div class="bg-sun"></div>
+    <div class="bg-cloud cloud-1"></div>
+    <div class="bg-cloud cloud-2"></div>
+    <div class="bg-cloud cloud-3"></div>
+    <svg class="paper-plane" viewBox="0 0 64 64" fill="none">
+      <polygon points="4,30 60,10 38,54 28,36" fill="#ffffff" stroke="#7eb8e8" stroke-width="2.5" stroke-linejoin="round"/>
+      <polygon points="28,36 60,10 36,40" fill="#dbeeff"/>
+    </svg>
+    <svg class="paper-plane paper-plane-2" viewBox="0 0 64 64" fill="none">
+      <polygon points="4,30 60,10 38,54 28,36" fill="#ffffff" stroke="#8dc2ee" stroke-width="2.5" stroke-linejoin="round"/>
+      <polygon points="28,36 60,10 36,40" fill="#e4f3ff"/>
+    </svg>
+    <div class="bg-hills"></div>
+  </div>
+
+  <div class="app-wrapper">
+    <div class="phone-shell">
+      <!-- 顶部导航栏 -->
+      <header class="top-bar">
+        <div class="brand-mini">
+          <div class="brand-cube"></div>
+          <div class="brand-text">校园微光守护者</div>
+        </div>
+        <div class="audio-controls">
+          <button id="btn-bgm" class="pill-btn" type="button">🎵 音乐关</button>
+          <button id="btn-tts" class="pill-btn active" type="button">🔊 朗读开</button>
+        </div>
+      </header>
+
+      <!-- ==================== 1. 首页 ==================== -->
+      <section id="screen-home" class="screen active">
+        <div class="home-body">
+          <div class="hero-card">
+            <div id="home-3d-wrap"></div>
+            <div class="hero-badge">🧱 3D 方块校园 · 8大关卡</div>
+            <div class="drag-tip">👆 左右轻滑看3D视角</div>
+          </div>
+
+          <div class="title-block">
+            <h1 class="main-title">校园微光守护者</h1>
+            <p class="sub-title">小学三～六年级反校园霸凌 3D 互动冒险<br/>识别边界 · 冷静破局 · 集齐 8 颗守护星</p>
+          </div>
+
+          <div class="form-card">
+            <div class="input-row">
+              <label for="input-name">🧑‍🎓 你的名字（你将成为故事主角）</label>
+              <input id="input-name" class="text-input" type="text" maxlength="10" placeholder="请输入你的名字，如：小宇" />
+            </div>
+
+            <div class="input-row">
+              <label for="input-school">🏫 你的学校（可自由修改）</label>
+              <input id="input-school" class="text-input" type="text" maxlength="20" value="金康园小学" placeholder="请输入学校名称" />
+            </div>
+
+            <div class="input-row">
+              <label>🎒 你的年级</label>
+              <div class="grade-pills" id="grade-pills">
+                <button type="button" class="grade-pill selected" data-grade="三年级">三年级</button>
+                <button type="button" class="grade-pill" data-grade="四年级">四年级</button>
+                <button type="button" class="grade-pill" data-grade="五年级">五年级</button>
+                <button type="button" class="grade-pill" data-grade="六年级">六年级</button>
+              </div>
+            </div>
+          </div>
+
+          <button id="btn-start" class="start-btn" type="button">🚀 开启校园守护冒险</button>
+        </div>
+      </section>
+
+      <!-- ==================== 2. 游戏关卡界面 ==================== -->
+      <section id="screen-game" class="screen">
+        <div class="game-body">
+          <div class="status-strip">
+            <div id="player-meta" class="player-meta">金康园小学 · 三年级 · 小宇</div>
+            <div id="star-counter" class="star-counter">⭐ 0 / 8 颗星</div>
+          </div>
+
+          <!-- 4列×2行 游戏进度表 -->
+          <div class="progress-box">
+            <div class="progress-header">
+              <span class="progress-title">🗺️ 游戏进度表</span>
+              <span class="progress-hint">点击可跳转</span>
+            </div>
+            <div id="level-grid" class="level-grid"></div>
+          </div>
+
+          <!-- 3D 校园场景舞台 -->
+          <div id="stage-card" class="stage-card">
+            <div id="game-3d-wrap"></div>
+            <div id="scene-tag" class="scene-tag">第1关 · 阳光教室</div>
+            <button id="btn-replay-anim" class="scene-replay-btn" type="button">🎬 重播动作</button>
+            <div class="drag-tip">👆 左右轻滑转视角</div>
+          </div>
+
+          <!-- 剧情对话与提问 -->
+          <div class="story-card">
+            <div class="story-top">
+              <span id="speaker-badge" class="speaker-badge">💬 剧情发生</span>
+              <button id="btn-read-again" class="speak-btn" type="button">🔊 再听一遍</button>
+            </div>
+            <div id="story-text" class="story-text"></div>
+            <div id="story-question" class="story-question"></div>
+          </div>
+
+          <!-- 随机洗牌选项 -->
+          <div id="options-list" class="options-list"></div>
+
+          <!-- 选择反馈 / 时光回溯 / 进入下一关 -->
+          <div id="feedback-box" class="feedback-box">
+            <div id="fb-title" class="fb-title"></div>
+            <div id="fb-desc" class="fb-desc"></div>
+            <div id="fb-tip" class="fb-tip"></div>
+            <div id="star-reward-chip" class="star-reward-chip" style="display:none;"></div>
+            <button id="fb-action-btn" class="action-btn" type="button"></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 3. 通关直接截屏证书页 ==================== -->
+      <section id="screen-cert" class="screen">
+        <div class="cert-body">
+          <div class="screenshot-hint">📸 恭喜通关！手机直接截屏即可保存专属荣誉证书</div>
+
+          <div class="cert-card">
+            <div class="cert-corner c-tl"></div>
+            <div class="cert-corner c-tr"></div>
+            <div class="cert-corner c-bl"></div>
+            <div class="cert-corner c-br"></div>
+
+            <div class="cert-top-tag">★ 校园反霸凌守护认证 ★</div>
+            <h2 class="cert-heading">校园微光守护证</h2>
+
+            <div id="cert-3d-wrap" class="cert-3d-badge"></div>
+
+            <div class="cert-recipient">
+              <div id="cert-school-line" class="cert-school">金康园小学 · 三年级</div>
+              <div id="cert-name-line" class="cert-name">小宇 同学</div>
+              <div class="cert-award-line">成功完成全部 8 大防霸凌 3D 实战历练，荣获「校园微光守护者」称号！</div>
+            </div>
+
+            <div id="cert-stars-grid" class="cert-stars-grid"></div>
+
+            <div class="cert-mantra">
+              <div class="cert-mantra-title">🛡️ 我的校园自护口诀</div>
+              <div class="cert-mantra-lines">
+                1. 蓄意反复非玩笑，坚定拒绝不软弱。<br/>
+                2. 线上恶语不对骂，截图留证速拉黑。<br/>
+                3. 遇险先保人安全，求助大人不叫告状。<br/>
+                4. 同学受欺伸援手，汇聚微光护校园。
+              </div>
+            </div>
+
+            <div class="cert-bottom">
+              <div class="cert-sign">
+                指导老师：班主任杨老师<br/>
+                游戏创作者：安柏年<br/>
+                <span id="cert-date-line">颁发日期：2026年</span>
+              </div>
+              <div class="cert-stamp">
+                <span>校园微光</span>
+                <span>守护认证</span>
+              </div>
+            </div>
+          </div>
+
+          <button id="btn-restart" class="restart-btn" type="button">🔄 返回首页，重新挑战</button>
+        </div>
+      </section>
+
+      <!-- 全页唯一一行署名栏 -->
+      <footer class="global-footer">创作者：安柏年 · 指导老师：班主任杨老师</footer>
+    </div>
+  </div>
+
+  <!-- Three.js 多线路自动加载（优先国内高速节点，自动容灾回退，极端断网也有内置2.5D引擎兜底） -->
+  <script>
+    (function loadThreeWithFallback() {
+      var urls = [
+        'https://cdn.staticfile.net/three.js/r128/three.min.js',
+        'https://cdn.bootcdn.net/ajax/libs/three.js/r128/three.min.js',
+        'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
+        'https://unpkg.com/three@0.128.0/build/three.min.js'
+      ];
+      var idx = 0;
+      function tryNext() {
+        if (window.THREE) {
+          window.__threeReady = true;
+          if (window.__onThreeLoaded) window.__onThreeLoaded();
+          return;
+        }
+        if (idx >= urls.length) {
+          window.__threeFailed = true;
+          if (window.__onThreeLoaded) window.__onThreeLoaded();
+          return;
+        }
+        var s = document.createElement('script');
+        s.src = urls[idx++];
+        s.async = true;
+        s.onload = function () {
+          if (window.THREE) {
+            window.__threeReady = true;
+            if (window.__onThreeLoaded) window.__onThreeLoaded();
+          } else {
+            tryNext();
+          }
+        };
+        s.onerror = tryNext;
+        document.head.appendChild(s);
+      }
+      tryNext();
+    })();
+  </script>
+
+  <script>
+    /* ============================================================
+       全局状态与玩家数据
+    ============================================================ */
+    const state = {
+      name: '小宇',
+      school: '金康园小学',
+      grade: '三年级',
+      currentLevel: 0,
+      completed: new Set(),
+      bgmOn: false,
+      ttsOn: true,
+      currentShuffledOptions: [],
+      answered: false,
+      hasStarted: false
+    };
+
+    const STAR_NAMES = [
+      '火眼慧眼星',
+      '自信坚强星',
+      '暖心友善星',
+      '正义勇气星',
+      '冷静智慧星',
+      '真诚信任星',
+      '机智自护星',
+      '微光守护星'
+    ];
+
+    /* 8大防霸凌关卡剧本（全程以玩家填写的姓名作为主角） */
+    function getLevels(pName, pSchool, pGrade) {
+      return [
+        {
+          id: 1,
+          shortName: '第1关',
+          sceneTitle: '第1关 · 阳光教室（识别真假玩笑）',
+          sceneType: 'classroom',
+          starName: STAR_NAMES[0],
+          speaker: '📢 教室课间',
+          activeChar: 'bully',
+          introAnim: 'bump',
+          story: `课间休息时，${pName}正准备整理课桌，高个子同学小明故意快步走过来狠狠撞了你一下，你的笔记本“啪”地掉在地上散开了。这已经是他这周第三次藏你的文具、故意绊你了，他还笑着说：“哎呀开个玩笑嘛，${pName}你真玩不起！”`,
+          question: `面对小明反复的“恶作剧”，${pName}应该怎么判断和回应？`,
+          options: [
+            {
+              correct: true,
+              text: '这已经不是玩笑而是霸凌！平静但坚定地说：“我不喜欢这样，请你立刻停止并把本子捡起来。”随后告诉班主任杨老师。',
+              feedback: `太棒了，${pName}！你一眼识破了“假玩笑、真霸凌”的伪装。小明一听你态度坚定又敢找老师，立刻收敛了气焰。`,
+              tip: '🔍 守护秘籍：判断霸凌看三条——①蓄意伤害、②反复发生、③力量不对等。只要持续让你难受或害怕，就绝不是“开玩笑”！'
+            },
+            {
+              correct: false,
+              text: '忍气吞声自己把本子捡起来，觉得可能是自己太小气，怕被大家笑话“玩不起”。',
+              feedback: `你默默捡起本子没说话，结果第二天小明觉得你好欺负，变本加厉把你的作业本藏到了走廊角落。`,
+              tip: '⏳ 提醒：默默忍受不会让霸凌停止，被欺负从来不是你的错，让我们时光回溯重新选择！'
+            },
+            {
+              correct: false,
+              text: '气坏了，立刻冲上去狠狠推倒小明，跟他扭打在一起。',
+              feedback: `冲突瞬间升级，两人都擦破了皮，反而让围观同学分不清是谁先挑事，自己也受了伤。`,
+              tip: '⏳ 提醒：以暴制暴容易让自己受伤或吃亏，冷静制止+及时求助才是更聪明的破局方法！'
+            }
+          ]
+        },
+        {
+          id: 2,
+          shortName: '第2关',
+          sceneTitle: '第2关 · 走廊储物柜（应对言语霸凌）',
+          sceneType: 'hallway',
+          starName: STAR_NAMES[1],
+          speaker: '📢 教学楼走廊',
+          activeChar: 'bully',
+          introAnim: 'taunt',
+          story: `放学前整理储物柜时，大壮带着两个同学围过来，故意拿${pName}的身高或口音起了非常难听的外号，还大声起哄嘲笑，引得走廊里好几个人转头看过来。`,
+          question: `面对当众起侮辱性外号和嘲笑，${pName}怎么做最有力量？`,
+          options: [
+            {
+              correct: true,
+              text: '稳住呼吸，直视对方大声而平静地说：“我不接受这个外号，请叫我的名字！”然后昂首离开去人多的地方，把情况告诉杨老师和家长。',
+              feedback: `好样的，${pName}！你没有被对方激怒，也没有低头自卑。你的自信和坚定瞬间打乱了起哄者的节奏。`,
+              tip: '💪 守护秘籍：起侮辱性外号、长期嘲笑属于“言语霸凌”。不接对方的坏情绪、坚定亮明底线，绝不自我否定！'
+            },
+            {
+              correct: false,
+              text: '用更难听的脏话骂回去，跟他们站在走廊里互相大吵大闹。',
+              feedback: `大壮本来就想看你失控，你一骂回去，他们笑得更起劲，还故意录声去到处说你脾气差。`,
+              tip: '⏳ 提醒：互骂正好掉进施暴者设下的情绪陷阱，冷静亮明底线并离开才最有力！'
+            },
+            {
+              correct: false,
+              text: '低着头躲进卫生间偷偷哭，觉得是不是自己真的长得不好看、活该被取笑。',
+              feedback: `躲起来自责让你一整周都不敢抬头说话，大壮见没人制止，在班里叫得更顺口了。`,
+              tip: '⏳ 提醒：每个人都是独一无二的，错的是嘲笑别人的行为，绝不是你自己！'
+            }
+          ]
+        },
+        {
+          id: 3,
+          shortName: '第3关',
+          sceneTitle: '第3关 · 阳光大操场（打破隐形孤立）',
+          sceneType: 'playground',
+          starName: STAR_NAMES[2],
+          speaker: '📢 体育课操场',
+          activeChar: 'bully',
+          introAnim: 'isolate',
+          story: `体育课自由分组做游戏，大壮私下跟小团体说：“谁跟${pName}一组，以后就别跟我们玩！”还在背后编造说${pName}爱偷拿别人橡皮的谣言，原本想和你组队的同学犹豫着退开了。`,
+          question: `面对这种“看不见伤口”的故意孤立与造谣，${pName}该如何破局？`,
+          options: [
+            {
+              correct: true,
+              text: '清楚识别这是“关系霸凌”，主动找好朋友乐乐和其他友善同学组队，同时如实向杨老师反映有人造谣孤立，澄清事实。',
+              feedback: `太机智了！乐乐立刻站到你身边，杨老师也很快查清谣言真相并教育了大壮，孤立的小圈子瞬间瓦解。`,
+              tip: '🤝 守护秘籍：刻意排挤、拉帮孤立和传谣言都是“社交/关系霸凌”。主动连接友善的伙伴与老师，谣言就困不住你！'
+            },
+            {
+              correct: false,
+              text: '为了讨好大壮让他们带自己玩，主动把自己的零花钱和心爱卡片全送给他们。',
+              feedback: `大壮收了东西却没有尊重你，反而把你当成“免费提款机”，要求你明天再带更贵的玩具。`,
+              tip: '⏳ 提醒：真正的友谊不需要用讨好和委屈自己来换取，退让只会助长索取！'
+            },
+            {
+              correct: false,
+              text: '从此彻底不跟班里任何人说话，装作肚子疼再也不想来学校上体育课。',
+              feedback: `独自封闭自己让你越来越孤单，谣言没人澄清反而越传越广。`,
+              tip: '⏳ 提醒：逃避不能澄清谣言，勇敢向信任的伙伴和老师求助，阳光很快就会照进来！'
+            }
+          ]
+        },
+        {
+          id: 4,
+          shortName: '第4关',
+          sceneTitle: '第4关 · 校园食堂（温暖的旁观者）',
+          sceneType: 'cafeteria',
+          starName: STAR_NAMES[3],
+          speaker: '📢 午餐时间',
+          activeChar: 'lele',
+          introAnim: 'cafeteria',
+          story: `中午在食堂，${pName}端着餐盘看到好友乐乐正准备坐下，小明突然一脚踢开乐乐的椅子，还笑着说：“这排位置我们占了，你去角落蹲着吃！”周围有几个同学在偷偷发笑，乐乐眼眶都红了。`,
+          question: `作为目击这一切的旁观者，${pName}怎么做既安全又能真正帮到乐乐？`,
+          options: [
+            {
+              correct: true,
+              text: '不跟着起哄，立刻走过去自然地拉起乐乐说：“乐乐，我们坐老师旁边那桌吃！”顺便把刚才的事告诉值班老师。',
+              feedback: `温暖又有智慧！你没有和小明硬碰硬，却用一句温暖的邀请给了乐乐最大的支撑，值班老师也很快过来制止了小明。`,
+              tip: '🌟 守护秘籍：不做冷漠的看客，也不冲动硬刚——“安全带离现场 + 陪伴求助大人”，就是最闪亮的微光力量！'
+            },
+            {
+              correct: false,
+              text: '觉得反正不是欺负自己，赶紧低头加快速度吃饭，假装什么都没看见。',
+              feedback: `周围所有人的沉默让小明觉得自己很威风，乐乐孤零零地端着餐盘站在原地非常无助。`,
+              tip: '⏳ 提醒：冷漠会放大施暴者的气焰，今天帮同学一把，明天校园就会更安全一分！'
+            },
+            {
+              correct: false,
+              text: '直接端起汤碗泼向小明，替乐乐出一口恶气。',
+              feedback: `热汤洒出来差点烫伤旁边的同学，食堂瞬间大乱，本来占理的帮助变成了危险的冲突。`,
+              tip: '⏳ 提醒：保护同学的前提是保证彼此安全，用智慧化解比硬碰硬更有力量！'
+            }
+          ]
+        },
+        {
+          id: 5,
+          shortName: '第5关',
+          sceneTitle: '第5关 · 傍晚书房（击退网络霸凌）',
+          sceneType: 'bedroom',
+          starName: STAR_NAMES[4],
+          speaker: '📱 手机消息提示',
+          activeChar: 'player',
+          introAnim: 'cyber',
+          story: `晚上在家写完作业，${pName}打开聊天群，突然发现有人把你在运动会上摔倒的抓拍图P成了搞笑丑照发到群里，底下还跟着几条匿名恶评，甚至有人私信发来难听的嘲讽文字。`,
+          question: `遭遇“屏幕里的暗箭”（网络霸凌），${pName}应该按什么步骤应对？`,
+          options: [
+            {
+              correct: true,
+              text: '冷静不对骂！立刻把聊天记录、图片和对方账号全部截图留存证据，拉黑恶意账号，第一时间拿给爸爸妈妈看并告知杨老师。',
+              feedback: `教科书级的完美操作！完整截图成了铁证，家长和杨老师迅速联手妥善处理，群里的恶意照片很快被清除并道歉。`,
+              tip: '📸 守护秘籍：网络霸凌四步法——①不对骂、②先截图留证、③拉黑屏蔽、④立刻找家长老师。互联网不是法外之地！'
+            },
+            {
+              correct: false,
+              text: '气得手抖，立刻在群里连发几十条语音和对方对骂到底，再把对方照片也乱P发回去。',
+              feedback: `群里彻底吵成一锅粥，你的情绪被完全消耗，互相攻击还让你自己也违反了文明上网规则。`,
+              tip: '⏳ 提醒：跟键盘侠对骂只会越陷越深，留存证据让大人和规则去解决才最解气！'
+            },
+            {
+              correct: false,
+              text: '吓得赶紧删掉所有聊天记录并悄悄退群，谁也不告诉，自己躲在被窝里难过。',
+              feedback: `删光记录后证据全没了，而对方换个小号继续在其他群里转发嘲笑，大人想帮你都找不到源头。`,
+              tip: '⏳ 提醒：千万别在留证前把聊天记录删光！第一时间截图保存再告诉爸妈。'
+            }
+          ]
+        },
+        {
+          id: 6,
+          shortName: '第6关',
+          sceneTitle: '第6关 · 温馨图书馆（求助不是告状）',
+          sceneType: 'library',
+          starName: STAR_NAMES[5],
+          speaker: '👩‍🏫 班主任杨老师',
+          activeChar: 'teacher',
+          introAnim: 'talk',
+          story: `放学后在图书馆门口，大壮悄悄威胁${pName}：“刚才的事你要是敢跟老师说，你就是全校最讨厌的‘爱打小报告精’！”这时，你正好看到温柔的班主任杨老师抱着书走过来。`,
+          question: `心里很纠结怕被说“爱告状”，${pName}该怎么想、怎么做？`,
+          options: [
+            {
+              correct: true,
+              text: '分清界限：想看别人挨批叫“告状”，保护自己和同学不受伤害叫“求助”！勇敢走上前把事情清清楚楚告诉杨老师。',
+              feedback: `杨老师微笑着拍拍你的肩膀：“${pName}，你非常勇敢！保护自己从不是告状，老师永远站在你这边。”`,
+              tip: '💛 守护秘籍：记住这句金句——“告状”是想让别人倒霉，“求助”是为了守护安全。敢于求助是勇敢者的表现！'
+            },
+            {
+              correct: false,
+              text: '因为最讨厌被贴上“爱告状”的标签，干脆朝杨老师摇摇头说“老师没事”。',
+              feedback: `大壮见你真的不敢开口，得意地认为自己彻底拿捏住了你的软肋，威胁反而变多了。`,
+              tip: '⏳ 提醒：施暴者最喜欢用“爱告状”来封住你的嘴，千万别中了他们的心理圈套！'
+            },
+            {
+              correct: false,
+              text: '不敢找老师，决定自己在书包里偷偷藏一把剪刀防身。',
+              feedback: `带危险物品上学不仅违纪，紧张之下更容易误伤自己或同学，非常危险！`,
+              tip: '⏳ 提醒：绝对不能携带危险物品防身！信赖的老师和家长才是你最安全可靠的盾牌。'
+            }
+          ]
+        },
+        {
+          id: 7,
+          shortName: '第7关',
+          sceneTitle: '第7关 · 放学拐角（安全脱身第一）',
+          sceneType: 'corner',
+          starName: STAR_NAMES[6],
+          speaker: '⚠️ 突发险情',
+          activeChar: 'bully',
+          introAnim: 'corner',
+          story: `傍晚放学路过人少的小拐角，两个高年级生突然拦住了${pName}的去路，指着你的书包挂件和口袋说：“把你的零花钱和限量卡片交出来，不然今天别想走！”`,
+          question: `面对人数占优的拦路索要，${pName}首要的自保策略是什么？`,
+          options: [
+            {
+              correct: true,
+              text: '牢记“人身安全大于一切物品”！保持冷静不激怒对方，观察退路，瞅准空隙迅速跑向校门保安室、亮灯商铺等人多的地方大声呼救，并立刻联系家长报警或通知学校。',
+              feedback: `太冷静果断了！你一跑到校门口保安室，那两人见势不妙立刻溜走，保安叔叔和杨老师马上保护了你并调取了监控。`,
+              tip: '⚡ 守护秘籍：遇到肢体威胁或索要财物，生命安全永远第一位！不硬碰硬、不激怒对方，迅速撤离到人多亮灯处求助！'
+            },
+            {
+              correct: false,
+              text: '舍不得心爱的限量卡片，站在原地跟两个比自己壮的同学拼命拉扯硬刚。',
+              feedback: `力量悬殊下你被推倒在地擦伤了手肘，物品既没保住，人还受了伤。`,
+              tip: '⏳ 提醒：卡片和零花钱丢了可以再找回，但你的平安健康是无价的，绝不和人多势众的危险硬刚！'
+            },
+            {
+              correct: false,
+              text: '为了息事宁人乖乖交出零花钱，回家也害怕挨骂不敢告诉父母，打算明天再带钱来。',
+              feedback: `他们记住了你的样子，下周又在同一个拐角堵你，变成了没完没了的敲诈。`,
+              tip: '⏳ 提醒：就算当时为了脱身暂时妥协，脱险后也必须第一时间告诉家长和老师，绝不能隐瞒！'
+            }
+          ]
+        },
+        {
+          id: 8,
+          shortName: '第8关',
+          sceneTitle: '第8关 · 校门林荫道（建立求助护盾）',
+          sceneType: 'gate',
+          starName: STAR_NAMES[7],
+          speaker: '👩‍🏫 班主任杨老师',
+          activeChar: 'teacher',
+          introAnim: 'celebrate',
+          story: `经过七关历练，${pName}已经成了${pSchool}${pGrade}的反霸凌小达人！最后杨老师考你一个实战难题：“如果某次你向第一位大人求助时，对方刚好很忙没听清、觉得只是小事，你该怎么办？”`,
+          question: `为了确保问题真正得到解决，${pName}的终极智慧答案是？`,
+          options: [
+            {
+              correct: true,
+              text: '绝不因此灰心闭嘴！启用我的“求助备选清单”——继续清晰地告诉爸爸妈妈、班主任杨老师、学校德育处或心理老师，直到有人真正重视并解决！',
+              feedback: `满分收官！杨老师和好友乐乐齐声为你鼓掌！你已经集齐全部 8 颗守护星，正式成为照亮校园的微光守护者！`,
+              tip: '🌈 终极秘籍：把“爸爸妈妈、班主任、德育处、心理老师、保安叔叔”记成你的安全后援团，永远不要独自扛下伤害！'
+            },
+            {
+              correct: false,
+              text: '觉得大人都不靠谱，以后无论发生什么欺负都彻底闭嘴再也不说了。',
+              feedback: `一次沟通没成功不代表没人关心你，彻底闭嘴只会让真正能帮到你的父母和老师一无所知。`,
+              tip: '⏳ 提醒：有时候大人只是没听清事情的严重性，换个时间或换一位信任的大人讲清楚，一定能获得帮助！'
+            },
+            {
+              correct: false,
+              text: '自己在网上发匿名帖子骂全班同学出气。',
+              feedback: `网上发泄不仅解决不了现实里的欺负，还可能误伤无辜同学、引发新的网络矛盾。`,
+              tip: '⏳ 提醒：用理性、安全、正向的求助渠道，才能真正长久地保护自己！'
+            }
+          ]
+        }
+      ];
+    }
+
+    /* ============================================================
+       音频引擎：温柔方块风钢琴 BGM + 奖惩音效 + 自然中文朗读（无萌音、首页不自动读）
+    ============================================================ */
+    const SoundEngine = {
+      ctx: null,
+      bgmTimer: null,
+      noteIdx: 0,
+      melody: [
+        523.25, 659.25, 783.99, 659.25, 587.33, 659.25, 523.25, 392.00,
+        440.00, 523.25, 659.25, 587.33, 523.25, 493.88, 523.25, 0
+      ],
+      ensureCtx() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      },
+      playTone(freq, dur, type = 'sine', gainVal = 0.08, delay = 0) {
+        this.ensureCtx();
+        if (!this.ctx || !freq) return;
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.03);
+      },
+      startBgm() {
+        if (this.bgmTimer) return;
+        this.ensureCtx();
+        const playNext = () => {
+          if (!state.bgmOn) return;
+          const f = this.melody[this.noteIdx % this.melody.length];
+          this.noteIdx++;
+          if (f > 0) {
+            this.playTone(f, 0.72, 'triangle', 0.042, 0);
+            if (this.noteIdx % 2 === 1) {
+              this.playTone(f * 0.5, 0.9, 'sine', 0.022, 0.02);
+            }
+          }
+        };
+        playNext();
+        this.bgmTimer = setInterval(playNext, 660);
+      },
+      stopBgm() {
+        if (this.bgmTimer) {
+          clearInterval(this.bgmTimer);
+          this.bgmTimer = null;
+        }
+      },
+      playGood() {
+        this.playTone(523.25, 0.16, 'triangle', 0.11, 0);
+        this.playTone(659.25, 0.16, 'triangle', 0.11, 0.11);
+        this.playTone(783.99, 0.22, 'triangle', 0.12, 0.22);
+        this.playTone(1046.5, 0.42, 'sine', 0.12, 0.34);
+      },
+      playBad() {
+        this.playTone(310, 0.22, 'sawtooth', 0.055, 0);
+        this.playTone(235, 0.36, 'sawtooth', 0.055, 0.18);
+      },
+      playRewind() {
+        this.playTone(330, 0.12, 'sine', 0.08, 0);
+        this.playTone(440, 0.12, 'sine', 0.08, 0.09);
+        this.playTone(587.33, 0.18, 'sine', 0.09, 0.18);
+      },
+      playClick() {
+        this.playTone(640, 0.07, 'sine', 0.05, 0);
+      },
+      stopSpeak() {
+        if ('speechSynthesis' in window) {
+          try { window.speechSynthesis.cancel(); } catch (e) {}
+        }
+      },
+      speak(text) {
+        if (!state.ttsOn || !('speechSynthesis' in window)) return;
+        this.stopSpeak();
+        try {
+          const clean = String(text).replace(/[📢⚠️📱👩‍🏫🔍💪🤝🌟📸💛⚡🌈⏳🛡️🧱🚀]/g, '');
+          const utter = new SpeechSynthesisUtterance(clean);
+          utter.lang = 'zh-CN';
+          utter.rate = 0.96;
+          utter.pitch = 1.02;
+          const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+          const zh = voices.find(v => /zh[-_]?CN/i.test(v.lang) && /(Xiaoxiao|Ting-Ting|Meijia|Huihui|Google|Microsoft|Natural)/i.test(v.name))
+            || voices.find(v => /zh/i.test(v.lang));
+          if (zh) utter.voice = zh;
+          window.speechSynthesis.speak(utter);
+        } catch (e) {}
+      }
+    };
+
+    /* ============================================================
+       3D《我的世界》体素场景与 1:1 方块人引擎（Three.js + 兜底2.5D）
+    ============================================================ */
+    const TextureCache = {};
+
+    function makePixelTex(key, drawFn) {
+      if (TextureCache[key]) return TextureCache[key];
+      const c = document.createElement('canvas');
+      c.width = 16;
+      c.height = 16;
+      const ctx = c.getContext('2d');
+      drawFn(ctx);
+      const tex = new THREE.CanvasTexture(c);
+      tex.magFilter = THREE.NearestFilter;
+      tex.minFilter = THREE.NearestFilter;
+      tex.generateMipmaps = false;
+      TextureCache[key] = tex;
+      return tex;
+    }
+
+    function fillNoise(ctx, baseHex, colors, seed = 1) {
+      ctx.fillStyle = baseHex;
+      ctx.fillRect(0, 0, 16, 16);
+      let s = seed;
+      for (let y = 0; y < 16; y++) {
+        for (let x = 0; x < 16; x++) {
+          s = (s * 9301 + 49297) % 233280;
+          const r = s / 233280;
+          if (r < 0.36) {
+            ctx.fillStyle = colors[Math.floor((r / 0.36) * colors.length) % colors.length];
+            ctx.fillRect(x, y, 1, 1);
+          }
+        }
+      }
+    }
+
+    function getBlockMat(type) {
+      if (!window.THREE) return null;
+      const m = (tex) => new THREE.MeshLambertMaterial({ map: tex });
+      switch (type) {
+        case 'grass': {
+          const top = makePixelTex('grass_top', ctx => fillNoise(ctx, '#5eb53d', ['#4f9d31', '#6cc44a', '#55a836'], 11));
+          const side = makePixelTex('grass_side', ctx => {
+            fillNoise(ctx, '#876042', ['#755136', '#976c4b', '#6c4930'], 22);
+            ctx.fillStyle = '#5eb53d';
+            ctx.fillRect(0, 0, 16, 4);
+            for (let x = 0; x < 16; x++) {
+              const h = (x * 7 % 3) + 1;
+              ctx.fillStyle = x % 2 === 0 ? '#4e9b31' : '#69c147';
+              ctx.fillRect(x, 4, 1, h);
+            }
+          });
+          const bot = makePixelTex('dirt', ctx => fillNoise(ctx, '#876042', ['#755136', '#976c4b'], 33));
+          return [m(side), m(side), m(top), m(bot), m(side), m(side)];
+        }
+        case 'planks':
+          return m(makePixelTex('planks', ctx => {
+            fillNoise(ctx, '#c79e65', ['#ba9056', '#d4ad74', '#b0864d'], 44);
+            ctx.fillStyle = '#99703c';
+            for (let y = 0; y < 16; y += 4) ctx.fillRect(0, y, 16, 1);
+            ctx.fillRect(6, 0, 1, 4);
+            ctx.fillRect(12, 4, 1, 4);
+            ctx.fillRect(3, 8, 1, 4);
+            ctx.fillRect(10, 12, 1, 4);
+          }));
+        case 'log':
+          return m(makePixelTex('log', ctx => {
+            fillNoise(ctx, '#6e4e31', ['#5b3f26', '#7d5a3a'], 55);
+            ctx.fillStyle = '#4e351f';
+            ctx.fillRect(3, 0, 1, 16);
+            ctx.fillRect(10, 0, 1, 16);
+          }));
+        case 'leaves':
+          return m(makePixelTex('leaves', ctx => fillNoise(ctx, '#3f8c2f', ['#2f7022', '#52a83f', '#357b27'], 66)));
+        case 'brick':
+          return m(makePixelTex('brick', ctx => {
+            ctx.fillStyle = '#c9bdb0';
+            ctx.fillRect(0, 0, 16, 16);
+            ctx.fillStyle = '#b45843';
+            for (let r = 0; r < 4; r++) {
+              const offset = (r % 2) * 4;
+              for (let c = -1; c < 3; c++) {
+                ctx.fillStyle = (r + c) % 2 === 0 ? '#b75c47' : '#a44d39';
+                ctx.fillRect(c * 8 + offset + 1, r * 4 + 1, 7, 3);
+              }
+            }
+          }));
+        case 'stone':
+          return m(makePixelTex('stone', ctx => fillNoise(ctx, '#a6b0ba', ['#939ea9', '#bac3cc', '#88939e'], 77)));
+        case 'tile':
+          return m(makePixelTex('tile', ctx => {
+            ctx.fillStyle = '#eef4fa';
+            ctx.fillRect(0, 0, 16, 16);
+            ctx.fillStyle = '#dce8f5';
+            ctx.fillRect(0, 0, 8, 8);
+            ctx.fillRect(8, 8, 8, 8);
+          }));
+        case 'chalkboard':
+          return m(makePixelTex('chalkboard', ctx => {
+            ctx.fillStyle = '#25523b';
+            ctx.fillRect(0, 0, 16, 16);
+            ctx.fillStyle = '#8b5e34';
+            ctx.fillRect(0, 0, 16, 1);
+            ctx.fillRect(0, 15, 16, 1);
+            ctx.fillRect(0, 0, 1, 16);
+            ctx.fillRect(15, 0, 1, 16);
+            ctx.fillStyle = 'rgba(255,255,255,0.75)';
+            ctx.fillRect(3, 4, 6, 1);
+            ctx.fillRect(3, 7, 10, 1);
+            ctx.fillRect(3, 10, 5, 1);
+          }));
+        case 'bookshelf':
+          return m(makePixelTex('bookshelf', ctx => {
+            ctx.fillStyle = '#a87c49';
+            ctx.fillRect(0, 0, 16, 16);
+            ctx.fillStyle = '#3b2b1d';
+            ctx.fillRect(1, 2, 14, 5);
+            ctx.fillRect(1, 9, 14, 5);
+            const cols = ['#d94d4d', '#3e84d9', '#49a853', '#e5b332', '#9d5bd2'];
+            for (let i = 0; i < 6; i++) {
+              ctx.fillStyle = cols[i % cols.length];
+              ctx.fillRect(2 + i * 2, 3, 2, 4);
+              ctx.fillStyle = cols[(i + 2) % cols.length];
+              ctx.fillRect(2 + i * 2, 10, 2, 4);
+            }
+          }));
+        case 'locker':
+          return m(makePixelTex('locker', ctx => {
+            ctx.fillStyle = '#7ea3c4';
+            ctx.fillRect(0, 0, 16, 16);
+            ctx.strokeStyle = '#5c7e9e';
+            ctx.strokeRect(0.5, 0.5, 15, 15);
+            ctx.fillStyle = '#486580';
+            ctx.fillRect(3, 3, 10, 1);
+            ctx.fillRect(3, 5, 10, 1);
+            ctx.fillStyle = '#e5f0fa';
+            ctx.fillRect(12, 8, 1, 3);
+          }));
+        case 'track':
+          return m(makePixelTex('track', ctx => {
+            fillNoise(ctx, '#cc674b', ['#bd5a3f', '#d97458'], 88);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 7, 16, 1);
+          }));
+        case 'nightwall':
+          return m(makePixelTex('nightwall', ctx => fillNoise(ctx, '#384664', ['#2f3b56', '#425273'], 99)));
+        case 'gold':
+          return m(makePixelTex('gold', ctx => fillNoise(ctx, '#f9c737', ['#e3aa19', '#ffe169'], 101)));
+        default:
+          return new THREE.MeshLambertMaterial({ color: 0xffffff });
+      }
+    }
+
+    /* 创建 1:1 比例原版 Minecraft 3D 方块人（头8x8x8, 躯干8x12x4, 四肢4x12x4或3x12x4） */
+    function createMinecraftCharacter(role) {
+      const cfgMap = {
+        player: {
+          scale: 1.0, slim: false,
+          skin: '#f6cfa9', hair: '#2c2320', eyes: '#203b66',
+          shirt: '#ffffff', accent: '#e53935', pants: '#34588a', shoes: '#363b42',
+          hasScarf: true, hasGlasses: false, hasBun: false
+        },
+        lele: {
+          scale: 1.0, slim: true,
+          skin: '#f8d4b2', hair: '#543525', eyes: '#3e5e32',
+          shirt: '#fff7e0', accent: '#e53935', pants: '#4576a8', shoes: '#5b4338',
+          hasScarf: true, hasGlasses: false, hasBun: false
+        },
+        bully: {
+          scale: 1.06, slim: false,
+          skin: '#ecc098', hair: '#3b2b20', eyes: '#3b2b20',
+          shirt: '#e86a42', accent: '#2b3a4a', pants: '#3b424d', shoes: '#22262b',
+          hasScarf: false, hasGlasses: false, hasBun: false
+        },
+        teacher: {
+          scale: 1.32, slim: true,
+          skin: '#f6d2b4', hair: '#2b201b', eyes: '#2b2220',
+          shirt: '#56987a', accent: '#f5efe2', pants: '#374759', shoes: '#46332a',
+          hasScarf: false, hasGlasses: true, hasBun: true
+        }
+      };
+      const cfg = cfgMap[role] || cfgMap.player;
+      const u = 0.0625; // 1像素 = 0.0625世界单位 => 角色基础高 32px = 2.0 单位
+
+      const root = new THREE.Group();
+      root.scale.setScalar(cfg.scale);
+
+      // 角色脚底说话高亮金环
+      const ringGeo = new THREE.RingGeometry(0.42, 0.56, 24);
+      const ringMat = new THREE.MeshBasicMaterial({ color: 0xffd23f, side: THREE.DoubleSide, transparent: true, opacity: 0 });
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.02;
+      root.add(ring);
+
+      const bodyPivot = new THREE.Group();
+      root.add(bodyPivot);
+
+      // 人脸贴图（原版 8x8 经典 2x1 横向像素眼）
+      const faceTex = makePixelTex('face_' + role, ctx => {
+        ctx.fillStyle = cfg.skin;
+        ctx.fillRect(0, 0, 16, 16);
+        // 刘海（顶部4px，两侧垂发）
+        ctx.fillStyle = cfg.hair;
+        ctx.fillRect(0, 0, 16, 4);
+        ctx.fillRect(0, 4, 2, 3);
+        ctx.fillRect(14, 4, 2, 3);
+        if (role === 'lele') {
+          ctx.fillRect(0, 4, 2, 7);
+          ctx.fillRect(14, 4, 2, 7);
+        }
+        // 原版 2x1 横向像素眼（在16x16网格中放大为4x2）
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(2, 8, 2, 2);
+        ctx.fillRect(12, 8, 2, 2);
+        ctx.fillStyle = cfg.eyes;
+        ctx.fillRect(4, 8, 2, 2);
+        ctx.fillRect(10, 8, 2, 2);
+        // 淡淡腮红 & 微笑
+        ctx.fillStyle = '#ebb294';
+        ctx.fillRect(6, 11, 4, 1);
+        ctx.fillStyle = role === 'bully' ? '#7a4938' : '#b86858';
+        ctx.fillRect(6, 13, 4, 1);
+      });
+
+      const hairTex = makePixelTex('hair_' + role, ctx => fillNoise(ctx, cfg.hair, ['#1d1614', '#40322c'], role.length * 7));
+      const skinMat = new THREE.MeshLambertMaterial({ color: cfg.skin });
+      const hairMat = new THREE.MeshLambertMaterial({ map: hairTex });
+      const faceMat = new THREE.MeshLambertMaterial({ map: faceTex });
+
+      // 躯干前贴图（校服+红领巾 / 老师开衫）
+      const torsoFrontTex = makePixelTex('torso_' + role, ctx => {
+        ctx.fillStyle = cfg.shirt;
+        ctx.fillRect(0, 0, 16, 16);
+        if (cfg.hasScarf) {
+          ctx.fillStyle = '#d9e7f5';
+          ctx.fillRect(0, 0, 16, 3);
+          ctx.fillStyle = cfg.accent; // 红领巾
+          ctx.fillRect(3, 1, 10, 2);
+          ctx.fillRect(5, 3, 6, 2);
+          ctx.fillRect(6, 5, 4, 2);
+          ctx.fillRect(7, 7, 2, 2);
+          ctx.fillStyle = '#4e79ab';
+          ctx.fillRect(0, 13, 16, 3);
+        } else if (role === 'teacher') {
+          ctx.fillStyle = cfg.accent;
+          ctx.fillRect(6, 0, 4, 16);
+          ctx.fillStyle = '#d8b25c';
+          ctx.fillRect(7, 4, 2, 1);
+          ctx.fillRect(7, 8, 2, 1);
+        } else {
+          ctx.fillStyle = cfg.accent;
+          ctx.fillRect(0, 5, 16, 3);
+          ctx.fillRect(0, 11, 16, 2);
+        }
+      });
+
+      const shirtMat = new THREE.MeshLambertMaterial({ color: cfg.shirt });
+      const torsoMats = [shirtMat, shirtMat, shirtMat, shirtMat, new THREE.MeshLambertMaterial({ map: torsoFrontTex }), shirtMat];
+
+      // 头部组 (pivot 在脖子 y = 24*u)
+      const headGroup = new THREE.Group();
+      headGroup.position.set(0, 24 * u, 0);
+      const headMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(8 * u, 8 * u, 8 * u),
+        [hairMat, hairMat, hairMat, skinMat, faceMat, hairMat]
+      );
+      headMesh.position.y = 4 * u;
+      headMesh.castShadow = true;
+      headGroup.add(headMesh);
+
+      // 杨老师专属立体像素眼镜 + 脑后 4x4x3 发髻
+      if (cfg.hasGlasses) {
+        const glassMat = new THREE.MeshLambertMaterial({ color: 0x3b2c26 });
+        const lensMat = new THREE.MeshBasicMaterial({ color: 0xd9f2ff, transparent: true, opacity: 0.45 });
+        [-2.2 * u, 2.2 * u].forEach(gx => {
+          const frame = new THREE.Mesh(new THREE.BoxGeometry(3.1 * u, 2.4 * u, 0.5 * u), glassMat);
+          frame.position.set(gx, 3.6 * u, 4.15 * u);
+          headGroup.add(frame);
+          const lens = new THREE.Mesh(new THREE.BoxGeometry(2.1 * u, 1.4 * u, 0.6 * u), lensMat);
+          lens.position.set(gx, 3.6 * u, 4.2 * u);
+          headGroup.add(lens);
+        });
+        const bridge = new THREE.Mesh(new THREE.BoxGeometry(1.4 * u, 0.5 * u, 0.5 * u), glassMat);
+        bridge.position.set(0, 3.8 * u, 4.15 * u);
+        headGroup.add(bridge);
+      }
+      if (cfg.hasBun) {
+        const bun = new THREE.Mesh(new THREE.BoxGeometry(4 * u, 4 * u, 3 * u), hairMat);
+        bun.position.set(0, 4.8 * u, -5.2 * u);
+        bun.castShadow = true;
+        headGroup.add(bun);
+      }
+      bodyPivot.add(headGroup);
+
+      // 躯干 (8x12x4, center at y = 18*u)
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(8 * u, 12 * u, 4 * u), torsoMats);
+      torso.position.set(0, 18 * u, 0);
+      torso.castShadow = true;
+      bodyPivot.add(torso);
+
+      // 手臂 (Alex 3px 或 Steve 4px)
+      const armW = cfg.slim ? 3 * u : 4 * u;
+      const armX = 4 * u + armW / 2;
+      function makeArm(side) {
+        const piv = new THREE.Group();
+        piv.position.set(side * armX, 23 * u, 0);
+        const sleeve = new THREE.Mesh(new THREE.BoxGeometry(armW, 5.5 * u, 4 * u), shirtMat);
+        sleeve.position.y = -2.75 * u;
+        sleeve.castShadow = true;
+        const forearm = new THREE.Mesh(new THREE.BoxGeometry(armW, 6.5 * u, 4 * u), skinMat);
+        forearm.position.y = -8.75 * u;
+        forearm.castShadow = true;
+        piv.add(sleeve, forearm);
+        return piv;
+      }
+      const leftArm = makeArm(-1);
+      const rightArm = makeArm(1);
+      bodyPivot.add(leftArm, rightArm);
+
+      // 双腿 (4x12x4, feet strictly at y = 0!)
+      const pantsMat = new THREE.MeshLambertMaterial({ color: cfg.pants });
+      const shoeMat = new THREE.MeshLambertMaterial({ color: cfg.shoes });
+      function makeLeg(side) {
+        const piv = new THREE.Group();
+        piv.position.set(side * 2 * u, 12 * u, 0);
+        const thigh = new THREE.Mesh(new THREE.BoxGeometry(4 * u, 9.5 * u, 4 * u), pantsMat);
+        thigh.position.y = -4.75 * u;
+        thigh.castShadow = true;
+        const shoe = new THREE.Mesh(new THREE.BoxGeometry(4 * u, 2.5 * u, 4.2 * u), shoeMat);
+        shoe.position.set(0, -10.75 * u, 0.1 * u);
+        shoe.castShadow = true;
+        piv.add(thigh, shoe);
+        return piv;
+      }
+      const leftLeg = makeLeg(-1);
+      const rightLeg = makeLeg(1);
+      bodyPivot.add(leftLeg, rightLeg);
+
+      root.userData = { role, bodyPivot, headGroup, leftArm, rightArm, leftLeg, rightLeg, ringMat };
+      return root;
+    }
+
+    /* 通用 3D 场景管理器 */
+    class VoxelViewport {
+      constructor(containerId) {
+        this.container = document.getElementById(containerId);
+        this.orbitYaw = 0;
+        this.targetYaw = 0;
+        this.dragging = false;
+        this.lastX = 0;
+        this.clock = 0;
+        this.mode = 'idle';
+        this.animTimer = 0;
+        this.chars = {};
+        this.props = {};
+        this.particles = [];
+        this.activeCharKey = null;
+        this.sceneType = 'home';
+        this.fallbackCanvas = null;
+
+        this.bindDrag();
+      }
+
+      bindDrag() {
+        const el = this.container;
+        const onDown = (x) => { this.dragging = true; this.lastX = x; };
+        const onMove = (x) => {
+          if (!this.dragging) return;
+          const dx = x - this.lastX;
+          this.lastX = x;
+          this.targetYaw = Math.max(-0.78, Math.min(0.78, this.targetYaw + dx * 0.008));
+        };
+        const onUp = () => { this.dragging = false; };
+
+        el.addEventListener('mousedown', e => onDown(e.clientX));
+        window.addEventListener('mousemove', e => onMove(e.clientX));
+        window.addEventListener('mouseup', onUp);
+
+        el.addEventListener('touchstart', e => { if (e.touches[0]) onDown(e.touches[0].clientX); }, { passive: true });
+        el.addEventListener('touchmove', e => { if (e.touches[0]) onMove(e.touches[0].clientX); }, { passive: true });
+        el.addEventListener('touchend', onUp);
+      }
+
+      initRenderer() {
+        if (!window.THREE) {
+          this.initFallback2D();
+          return;
+        }
+        if (this.renderer) return;
+        const w = this.container.clientWidth || 380;
+        const h = this.container.clientHeight || 220;
+
+        this.scene = new THREE.Scene();
+        this.camera = new THREE.PerspectiveCamera(38, w / h, 0.1, 80);
+        this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+        this.renderer.setSize(w, h);
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        this.renderer.shadowMap.enabled = true;
+        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+        this.container.innerHTML = '';
+        this.container.appendChild(this.renderer.domElement);
+
+        this.worldGroup = new THREE.Group();
+        this.scene.add(this.worldGroup);
+
+        // 光照
+        this.ambient = new THREE.AmbientLight(0xffffff, 0.68);
+        this.scene.add(this.ambient);
+        this.sunLight = new THREE.DirectionalLight(0xfff8e6, 0.78);
+        this.sunLight.position.set(6, 12, 8);
+        this.sunLight.castShadow = true;
+        this.sunLight.shadow.mapSize.width = 512;
+        this.sunLight.shadow.mapSize.height = 512;
+        this.sunLight.shadow.camera.near = 1;
+        this.sunLight.shadow.camera.far = 30;
+        const d = 8;
+        this.sunLight.shadow.camera.left = -d;
+        this.sunLight.shadow.camera.right = d;
+        this.sunLight.shadow.camera.top = d;
+        this.sunLight.shadow.camera.bottom = -d;
+        this.scene.add(this.sunLight);
+      }
+
+      initFallback2D() {
+        if (this.fallbackCanvas) return;
+        const c = document.createElement('canvas');
+        c.width = 420;
+        c.height = 220;
+        c.style.width = '100%';
+        c.style.height = '100%';
+        this.container.innerHTML = '';
+        this.container.appendChild(c);
+        this.fallbackCanvas = c;
+        const note = document.createElement('div');
+        note.className = 'fallback-note';
+        note.textContent = '方块绘本视图';
+        this.container.appendChild(note);
+      }
+
+      addBlock(x, y, z, w, h, d, matType, cast = true) {
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), getBlockMat(matType));
+        mesh.position.set(x, y, z);
+        mesh.castShadow = cast;
+        mesh.receiveShadow = true;
+        this.worldGroup.add(mesh);
+        return mesh;
+      }
+
+      addTree(x, z) {
+        this.addBlock(x, 1.0, z, 0.7, 2.0, 0.7, 'log');
+        this.addBlock(x, 2.4, z, 2.1, 1.1, 2.1, 'leaves');
+        this.addBlock(x, 3.2, z, 1.3, 0.8, 1.3, 'leaves');
+      }
+
+      addSkyDecor(isNight) {
+        // 3D 方块云 + 纸飞机
+        const cloudMat = new THREE.MeshBasicMaterial({ color: isNight ? 0x5c6e91 : 0xffffff, transparent: true, opacity: isNight ? 0.45 : 0.92 });
+        const c1 = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.38, 1.1), cloudMat);
+        c1.position.set(-3.2, 4.7, -4.5);
+        const c2 = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.34, 0.9), cloudMat);
+        c2.position.set(3.0, 5.1, -5.2);
+        this.worldGroup.add(c1, c2);
+        this.props.clouds = [c1, c2];
+
+        if (!isNight) {
+          const plane = new THREE.Group();
+          const pMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+          const wing = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.05, 0.32), pMat);
+          const body = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.14, 0.06), pMat);
+          plane.add(wing, body);
+          plane.position.set(-4, 3.6, -2.2);
+          this.worldGroup.add(plane);
+          this.props.plane = plane;
+        }
+      }
+
+      buildScene(type, activeCharKey = null, animMode = 'idle') {
+        this.sceneType = type;
+        this.activeCharKey = activeCharKey;
+        this.mode = animMode;
+        this.animTimer = 0;
+        this.targetYaw = 0;
+
+        if (!window.THREE) {
+          this.initFallback2D();
+          this.drawFallback2D();
+          return;
+        }
+        this.initRenderer();
+
+        // 清空旧场景
+        while (this.worldGroup.children.length > 0) {
+          this.worldGroup.remove(this.worldGroup.children[0]);
+        }
+        this.chars = {};
+        this.props = {};
+        this.particles = [];
+
+        const isNight = type === 'bedroom';
+        this.scene.background = new THREE.Color(
+          isNight ? 0x1a2642 : (type === 'corner' ? 0xf2b580 : 0x87cefa)
+        );
+        this.ambient.intensity = isNight ? 0.55 : 0.72;
+        this.sunLight.intensity = isNight ? 0.45 : 0.82;
+
+        // 地面
+        if (type === 'classroom' || type === 'library' || type === 'bedroom') {
+          this.addBlock(0, -0.5, 0, 14, 1, 10, 'planks', false);
+        } else if (type === 'hallway' || type === 'cafeteria') {
+          this.addBlock(0, -0.5, 0, 14, 1, 10, 'tile', false);
+        } else if (type === 'playground') {
+          this.addBlock(0, -0.5, 0, 14, 1, 10, 'grass', false);
+          this.addBlock(0, 0.01, -2.4, 14, 0.04, 2.2, 'track', false);
+        } else if (type === 'corner') {
+          this.addBlock(0, -0.5, 0, 14, 1, 10, 'stone', false);
+        } else {
+          this.addBlock(0, -0.5, 0, 14, 1, 10, 'grass', false);
+          this.addBlock(0, 0.01, 0.6, 5.2, 0.04, 9, 'stone', false);
+        }
+
+        // 各关卡专属 3D 立体建筑布景
+        if (type === 'home' || type === 'cert') {
+          this.addTree(-4.2, -2.5);
+          this.addTree(4.2, -2.4);
+          // 校园拱门
+          this.addBlock(-2.6, 1.5, -3.2, 0.7, 3.0, 0.7, 'brick');
+          this.addBlock(2.6, 1.5, -3.2, 0.7, 3.0, 0.7, 'brick');
+          this.addBlock(0, 3.1, -3.2, 6.2, 0.6, 0.8, 'brick');
+          this.addBlock(0, 3.55, -3.2, 2.4, 0.45, 0.85, 'gold');
+          this.addSkyDecor(false);
+
+          const p = createMinecraftCharacter('player');
+          p.position.set(0, 0, 0.5);
+          const l = createMinecraftCharacter('lele');
+          l.position.set(-1.55, 0, 0.2);
+          l.rotation.y = 0.22;
+          const t = createMinecraftCharacter('teacher');
+          t.position.set(1.65, 0, -0.1);
+          t.rotation.y = -0.25;
+          this.worldGroup.add(p, l, t);
+          this.chars = { player: p, lele: l, teacher: t };
+          this.camera.position.set(0, 2.55, 6.6);
+          this.camera.lookAt(0, 1.3, 0);
+        } else if (type === 'classroom') {
+          // 教室墙壁、黑板、课桌
+          this.addBlock(0, 2.2, -3.3, 12, 4.5, 0.5, 'stone', false);
+          this.addBlock(0, 2.2, -2.98, 4.2, 1.7, 0.14, 'chalkboard', false);
+          this.addBlock(-2.6, 0.45, -1.3, 1.4, 0.9, 0.8, 'planks');
+          this.addBlock(2.6, 0.45, -1.3, 1.4, 0.9, 0.8, 'planks');
+          this.addBlock(-4.4, 1.5, -2.7, 1.2, 3.0, 0.7, 'bookshelf');
+
+          const p = createMinecraftCharacter('player');
+          p.position.set(-1.1, 0, 0.5);
+          p.rotation.y = 0.55;
+          const b = createMinecraftCharacter('bully');
+          b.position.set(1.1, 0, 0.5);
+          b.rotation.y = -0.65;
+          this.worldGroup.add(p, b);
+          this.chars = { player: p, bully: b };
+
+          // 3D 掉落像素笔记本
+          const book = new THREE.Mesh(
+            new THREE.BoxGeometry(0.45, 0.1, 0.58),
+            new THREE.MeshLambertMaterial({ color: 0x3898ff })
+          );
+          book.position.set(-0.2, 0.35, 0.95);
+          book.castShadow = true;
+          this.worldGroup.add(book);
+          this.props.notebook = book;
+        } else if (type === 'hallway') {
+          this.addBlock(0, 2.2, -3.2, 12, 4.5, 0.5, 'brick', false);
+          for (let i = -3; i <= 3; i += 1.4) {
+            this.addBlock(i, 1.25, -2.6, 1.05, 2.5, 0.75, 'locker');
+          }
+          const p = createMinecraftCharacter('player');
+          p.position.set(-1.25, 0, 0.55);
+          p.rotation.y = 0.65;
+          const b = createMinecraftCharacter('bully');
+          b.position.set(1.15, 0, 0.45);
+          b.rotation.y = -0.7;
+          this.worldGroup.add(p, b);
+          this.chars = { player: p, bully: b };
+        } else if (type === 'playground') {
+          this.addTree(-4.4, -3.4);
+          this.addTree(4.3, -3.3);
+          this.addBlock(0, 2.2, -4.0, 0.2, 4.2, 0.2, 'stone');
+          this.addBlock(0, 3.8, -3.7, 1.6, 1.1, 0.12, 'tile');
+          this.addSkyDecor(false);
+
+          const p = createMinecraftCharacter('player');
+          p.position.set(-1.45, 0, 0.6);
+          p.rotation.y = 0.5;
+          const l = createMinecraftCharacter('lele');
+          l.position.set(-2.55, 0, -0.35);
+          l.rotation.y = 0.35;
+          const b = createMinecraftCharacter('bully');
+          b.position.set(1.35, 0, 0.3);
+          b.rotation.y = -0.65;
+          this.worldGroup.add(p, l, b);
+          this.chars = { player: p, lele: l, bully: b };
+        } else if (type === 'cafeteria') {
+          this.addBlock(0, 2.2, -3.2, 12, 4.5, 0.5, 'tile', false);
+          // 食堂长桌
+          this.addBlock(0, 0.52, -1.2, 4.2, 0.16, 1.2, 'planks');
+          this.addBlock(-1.7, 0.25, -1.2, 0.22, 0.5, 0.9, 'log');
+          this.addBlock(1.7, 0.25, -1.2, 0.22, 0.5, 0.9, 'log');
+
+          const p = createMinecraftCharacter('player');
+          p.position.set(-1.7, 0, 0.8);
+          p.rotation.y = 0.55;
+          const l = createMinecraftCharacter('lele');
+          l.position.set(-0.2, 0, 0.35);
+          l.rotation.y = 0.35;
+          const b = createMinecraftCharacter('bully');
+          b.position.set(1.5, 0, 0.45);
+          b.rotation.y = -0.7;
+          this.worldGroup.add(p, l, b);
+          this.chars = { player: p, lele: l, bully: b };
+        } else if (type === 'bedroom') {
+          this.addBlock(0, 2.2, -3.0, 12, 4.5, 0.5, 'nightwall', false);
+          this.addBlock(-2.6, 1.4, -2.4, 1.6, 2.8, 0.7, 'bookshelf');
+          this.addBlock(2.2, 0.55, -1.5, 2.2, 1.1, 1.0, 'planks');
+          // 发光方块电脑/平板屏幕
+          const screenMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(1.1, 0.75, 0.1),
+            new THREE.MeshBasicMaterial({ color: 0x74d1ff })
+          );
+          screenMesh.position.set(2.2, 1.5, -1.65);
+          this.worldGroup.add(screenMesh);
+          const lamp = new THREE.Mesh(
+            new THREE.BoxGeometry(0.45, 0.45, 0.45),
+            new THREE.MeshBasicMaterial({ color: 0xffe07d })
+          );
+          lamp.position.set(0.8, 1.35, -1.6);
+          this.worldGroup.add(lamp);
+          this.addSkyDecor(true);
+
+          const p = createMinecraftCharacter('player');
+          p.position.set(-0.4, 0, 0.5);
+          p.rotation.y = 0.25;
+          this.worldGroup.add(p);
+          this.chars = { player: p };
+        } else if (type === 'library') {
+          this.addBlock(0, 2.2, -3.2, 12, 4.5, 0.5, 'planks', false);
+          this.addBlock(-3.0, 1.5, -2.6, 1.8, 3.0, 0.75, 'bookshelf');
+          this.addBlock(0, 1.5, -2.6, 1.8, 3.0, 0.75, 'bookshelf');
+          this.addBlock(3.0, 1.5, -2.6, 1.8, 3.0, 0.75, 'bookshelf');
+
+          const p = createMinecraftCharacter('player');
+          p.position.set(-1.15, 0, 0.55);
+          p.rotation.y = 0.65;
+          const t = createMinecraftCharacter('teacher');
+          t.position.set(1.25, 0, 0.35);
+          t.rotation.y = -0.65;
+          this.worldGroup.add(p, t);
+          this.chars = { player: p, teacher: t };
+        } else if (type === 'corner') {
+          this.addBlock(-3.6, 1.9, -2.8, 4.5, 3.8, 1.0, 'brick');
+          this.addBlock(3.8, 1.9, -2.8, 3.6, 3.8, 1.0, 'brick');
+          // 暖黄路灯
+          this.addBlock(0, 1.8, -2.5, 0.22, 3.6, 0.22, 'stone');
+          const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 0.45), new THREE.MeshBasicMaterial({ color: 0xffdf73 }));
+          bulb.position.set(0, 3.5, -2.2);
+          this.worldGroup.add(bulb);
+          this.addSkyDecor(false);
+
+          const p = createMinecraftCharacter('player');
+          p.position.set(-1.35, 0, 0.65);
+          p.rotation.y = 0.7;
+          const b = createMinecraftCharacter('bully');
+          b.position.set(1.2, 0, 0.45);
+          b.rotation.y = -0.75;
+          this.worldGroup.add(p, b);
+          this.chars = { player: p, bully: b };
+        } else if (type === 'gate') {
+          this.addTree(-4.2, -2.4);
+          this.addTree(4.2, -2.4);
+          this.addBlock(-2.7, 1.6, -3.2, 0.75, 3.2, 0.75, 'brick');
+          this.addBlock(2.7, 1.6, -3.2, 0.75, 3.2, 0.75, 'brick');
+          this.addBlock(0, 3.3, -3.2, 6.4, 0.65, 0.85, 'brick');
+          this.addBlock(0, 3.8, -3.2, 2.2, 0.45, 0.9, 'gold');
+          this.addSkyDecor(false);
+
+          const p = createMinecraftCharacter('player');
+          p.position.set(0, 0, 0.6);
+          const l = createMinecraftCharacter('lele');
+          l.position.set(-1.6, 0, 0.25);
+          l.rotation.y = 0.3;
+          const t = createMinecraftCharacter('teacher');
+          t.position.set(1.7, 0, 0.15);
+          t.rotation.y = -0.35;
+          this.worldGroup.add(p, l, t);
+          this.chars = { player: p, lele: l, teacher: t };
+        }
+
+        if (type !== 'home' && type !== 'cert') {
+          this.camera.position.set(0, 2.45, 6.1);
+          this.camera.lookAt(0, 1.25, 0);
+        }
+      }
+
+      triggerEffect(kind) {
+        this.mode = kind;
+        this.animTimer = 0;
+        if (!window.THREE || !this.worldGroup) {
+          this.drawFallback2D();
+          return;
+        }
+        // 生成体素粒子特效（金色星星 / 时光紫色粒子）
+        const color = kind === 'celebrate' ? 0xffd23f : (kind === 'rewind' ? 0xa77dff : 0xff6b6b);
+        const geo = new THREE.BoxGeometry(0.14, 0.14, 0.14);
+        const mat = new THREE.MeshBasicMaterial({ color });
+        for (let i = 0; i < 20; i++) {
+          const p = new THREE.Mesh(geo, mat);
+          p.position.set((Math.random() - 0.5) * 2.6, 0.6 + Math.random() * 1.4, (Math.random() - 0.5) * 1.5);
+          p.userData = {
+            vx: (Math.random() - 0.5) * 0.05,
+            vy: 0.03 + Math.random() * 0.05,
+            vz: (Math.random() - 0.5) * 0.05,
+            life: 1.0
+          };
+          this.worldGroup.add(p);
+          this.particles.push(p);
+        }
+      }
+
+      update(dt) {
+        if (!window.THREE || !this.renderer) return;
+        this.clock += dt;
+        this.animTimer += dt;
+
+        // 平滑拖拽旋转视角
+        this.orbitYaw += (this.targetYaw - this.orbitYaw) * 0.12;
+        const radius = (this.sceneType === 'home' || this.sceneType === 'cert') ? 6.5 : 6.1;
+        const camY = (this.sceneType === 'home' || this.sceneType === 'cert') ? 2.5 : 2.42;
+        this.camera.position.x = Math.sin(this.orbitYaw) * radius;
+        this.camera.position.z = Math.cos(this.orbitYaw) * radius;
+        this.camera.position.y = camY;
+        this.camera.lookAt(0, 1.25, 0);
+
+        // 云与纸飞机移动
+        if (this.props.clouds) {
+          this.props.clouds.forEach((c, idx) => {
+            c.position.x += dt * (0.28 + idx * 0.1);
+            if (c.position.x > 6.5) c.position.x = -6.5;
+          });
+        }
+        if (this.props.plane) {
+          this.props.plane.position.x += dt * 1.35;
+          this.props.plane.position.y = 3.5 + Math.sin(this.clock * 2.5) * 0.25;
+          this.props.plane.rotation.z = Math.cos(this.clock * 2.5) * 0.15;
+          if (this.props.plane.position.x > 6.5) this.props.plane.position.x = -6.5;
+        }
+
+        // 第1关悬浮旋转笔记本
+        if (this.props.notebook) {
+          this.props.notebook.rotation.y = this.clock * 2.2;
+          this.props.notebook.position.y = 0.28 + Math.sin(this.clock * 3.5) * 0.08;
+        }
+
+        // 角色骨骼动画
+        Object.keys(this.chars).forEach(key => {
+          const ch = this.chars[key];
+          const ud = ch.userData;
+          const isActive = key === this.activeCharKey;
+
+          // 说话金环呼吸
+          ud.ringMat.opacity = isActive ? (0.55 + Math.sin(this.clock * 5) * 0.25) : 0;
+
+          // 基础自然呼吸摆臂
+          ud.leftArm.rotation.x = Math.sin(this.clock * 2.2) * 0.08;
+          ud.rightArm.rotation.x = -Math.sin(this.clock * 2.2) * 0.08;
+          ud.leftLeg.rotation.x = 0;
+          ud.rightLeg.rotation.x = 0;
+          ud.headGroup.rotation.x = isActive ? Math.sin(this.clock * 5.2) * 0.08 : 0;
+          ud.bodyPivot.position.y = 0;
+
+          if (isActive) {
+            ud.rightArm.rotation.x = -0.35 + Math.sin(this.clock * 6) * 0.22;
+          }
+
+          // 第1关冲撞动画
+          if (this.mode === 'bump' && this.animTimer < 1.3) {
+            const p = this.animTimer;
+            if (key === 'bully') {
+              const rush = p < 0.45 ? (p / 0.45) : Math.max(0, 1 - (p - 0.45) / 0.85);
+              ch.position.x = 1.1 - rush * 1.15;
+              ud.leftLeg.rotation.x = Math.sin(this.clock * 16) * 0.6;
+              ud.rightLeg.rotation.x = -Math.sin(this.clock * 16) * 0.6;
+            }
+            if (key === 'player' && p > 0.35 && p < 0.9) {
+              ch.position.x = -1.1 - Math.sin((p - 0.35) / 0.55 * Math.PI) * 0.45;
+              ud.leftArm.rotation.x = -1.1;
+              ud.rightArm.rotation.x = -1.1;
+            }
+          }
+
+          // 答对欢呼方块小跳
+          if (this.mode === 'celebrate' || this.sceneType === 'cert') {
+            const hop = Math.abs(Math.sin(this.clock * 5.2 + (key === 'lele' ? 0.8 : 0))) * 0.35;
+            if (key === 'player' || key === 'lele' || this.sceneType === 'cert') {
+              ud.bodyPivot.position.y = hop;
+              ud.leftArm.rotation.x = -2.2 + Math.sin(this.clock * 7) * 0.25;
+              ud.rightArm.rotation.x = -2.2 - Math.sin(this.clock * 7) * 0.25;
+            }
+          }
+
+          // 时光回溯旋转效果
+          if (this.mode === 'rewind' && this.animTimer < 0.85) {
+            ud.bodyPivot.rotation.y = Math.sin(this.animTimer * 14) * 0.35;
+          } else {
+            ud.bodyPivot.rotation.y = 0;
+          }
+        });
+
+        // 粒子更新
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+          const p = this.particles[i];
+          p.position.x += p.userData.vx;
+          p.position.y += p.userData.vy;
+          p.position.z += p.userData.vz;
+          p.rotation.x += 0.12;
+          p.rotation.y += 0.12;
+          p.userData.life -= dt * 0.9;
+          p.scale.setScalar(Math.max(0.01, p.userData.life));
+          if (p.userData.life <= 0) {
+            this.worldGroup.remove(p);
+            this.particles.splice(i, 1);
+          }
+        }
+
+        this.renderer.render(this.scene, this.camera);
+      }
+
+      drawFallback2D() {
+        if (!this.fallbackCanvas) return;
+        const ctx = this.fallbackCanvas.getContext('2d');
+        const w = this.fallbackCanvas.width;
+        const h = this.fallbackCanvas.height;
+        ctx.fillStyle = this.sceneType === 'bedroom' ? '#233152' : '#8fd3ff';
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#5bb53b';
+        ctx.fillRect(0, h - 55, w, 16);
+        ctx.fillStyle = '#8b6242';
+        ctx.fillRect(0, h - 39, w, 39);
+        const drawMini = (x, scale, shirt, label) => {
+          const s = scale;
+          ctx.fillStyle = '#34588a';
+          ctx.fillRect(x - 10 * s, h - 55 - 24 * s, 20 * s, 24 * s);
+          ctx.fillStyle = shirt;
+          ctx.fillRect(x - 12 * s, h - 55 - 50 * s, 24 * s, 26 * s);
+          ctx.fillStyle = '#f6cfa9';
+          ctx.fillRect(x - 11 * s, h - 55 - 72 * s, 22 * s, 22 * s);
+          ctx.fillStyle = '#2c2320';
+          ctx.fillRect(x - 11 * s, h - 55 - 72 * s, 22 * s, 6 * s);
+          ctx.fillStyle = '#222';
+          ctx.fillRect(x - 6 * s, h - 55 - 60 * s, 4 * s, 3 * s);
+          ctx.fillRect(x + 2 * s, h - 55 - 60 * s, 4 * s, 3 * s);
+          ctx.fillStyle = '#1f3b56';
+          ctx.font = 'bold 12px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(label, x, h - 14);
+        };
+        drawMini(115, 1.0, '#fff7e0', '乐乐');
+        drawMini(210, 1.0, '#ffffff', state.name);
+        drawMini(308, 1.32, '#56987a', '杨老师');
+      }
+
+      resize() {
+        if (!window.THREE || !this.renderer) return;
+        const w = this.container.clientWidth;
+        const h = this.container.clientHeight;
+        if (w > 0 && h > 0) {
+          this.camera.aspect = w / h;
+          this.camera.updateProjectionMatrix();
+          this.renderer.setSize(w, h);
+        }
+      }
+    }
+
+    const viewHome = new VoxelViewport('home-3d-wrap');
+    const viewGame = new VoxelViewport('game-3d-wrap');
+    const viewCert = new VoxelViewport('cert-3d-wrap');
+
+    let lastFrameTime = performance.now();
+    function mainLoop(now) {
+      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+      if (document.getElementById('screen-home').classList.contains('active')) {
+        viewHome.update(dt);
+      } else if (document.getElementById('screen-game').classList.contains('active')) {
+        viewGame.update(dt);
+      } else if (document.getElementById('screen-cert').classList.contains('active')) {
+        viewCert.update(dt);
+      }
+      requestAnimationFrame(mainLoop);
+    }
+
+    /* ============================================================
+       Fisher-Yates 洗牌算法（确保正确选项位置完全随机）
+    ============================================================ */
+    function shuffleArray(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    /* ============================================================
+       UI 交互与关卡流转逻辑
+    ============================================================ */
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      setTimeout(() => {
+        viewHome.resize();
+        viewGame.resize();
+        viewCert.resize();
+      }, 40);
+    }
+
+    function updateAudioButtons() {
+      const btnBgm = document.getElementById('btn-bgm');
+      btnBgm.textContent = state.bgmOn ? '🎵 音乐开' : '🎵 音乐关';
+      btnBgm.classList.toggle('active', state.bgmOn);
+
+      const btnTts = document.getElementById('btn-tts');
+      btnTts.textContent = state.ttsOn ? '🔊 朗读开' : '🔇 朗读关';
+      btnTts.classList.toggle('active', state.ttsOn);
+    }
+
+    function renderLevelProgress() {
+      const grid = document.getElementById('level-grid');
+      grid.innerHTML = '';
+      for (let i = 0; i < 8; i++) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'lvl-pill';
+        if (i === state.currentLevel) btn.classList.add('current');
+        if (state.completed.has(i)) btn.classList.add('done');
+        btn.textContent = state.completed.has(i) ? `⭐第${i + 1}关` : `第${i + 1}关`;
+        btn.addEventListener('click', () => {
+          SoundEngine.playClick();
+          loadLevel(i);
+        });
+        grid.appendChild(btn);
+      }
+      document.getElementById('star-counter').textContent = `⭐ ${state.completed.size} / 8 颗星`;
+      document.getElementById('player-meta').textContent = `${state.school} · ${state.grade} · ${state.name}`;
+    }
+
+    function loadLevel(idx, isRetry = false) {
+      state.currentLevel = idx;
+      state.answered = false;
+      const levels = getLevels(state.name, state.school, state.grade);
+      const lvl = levels[idx];
+
+      renderLevelProgress();
+
+      document.getElementById('scene-tag').textContent = lvl.sceneTitle;
+      document.getElementById('speaker-badge').textContent = lvl.speaker;
+      document.getElementById('story-text').textContent = lvl.story;
+      document.getElementById('story-question').textContent = lvl.question;
+
+      // 重置反馈面板
+      const fb = document.getElementById('feedback-box');
+      fb.className = 'feedback-box';
+      document.getElementById('star-reward-chip').style.display = 'none';
+
+      // 构建 3D 场景
+      viewGame.buildScene(lvl.sceneType, lvl.activeChar, isRetry ? 'rewind' : lvl.introAnim);
+      if (!isRetry && lvl.introAnim === 'bump') {
+        const sc = document.getElementById('stage-card');
+        sc.classList.remove('stage-shake');
+        void sc.offsetWidth;
+        setTimeout(() => sc.classList.add('stage-shake'), 320);
+      }
+
+      // 洗牌并渲染 A/B/C 选项
+      state.currentShuffledOptions = shuffleArray(lvl.options);
+      const optWrap = document.getElementById('options-list');
+      optWrap.innerHTML = '';
+      const letters = ['A', 'B', 'C'];
+
+      state.currentShuffledOptions.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'option-btn';
+        btn.innerHTML = `<span class="option-letter">${letters[i]}</span><span class="option-text">${opt.text}</span>`;
+        btn.addEventListener('click', () => handleChoice(i, btn, lvl));
+        optWrap.appendChild(btn);
+      });
+
+      // 自动自然朗读当前关卡剧情（仅在点击开始进入游戏后，首页绝不朗读）
+      if (!isRetry) {
+        SoundEngine.speak(`${lvl.story} ${lvl.question}`);
+      }
+    }
+
+    function handleChoice(choiceIdx, clickedBtn, lvl) {
+      if (state.answered) return;
+      state.answered = true;
+
+      const opt = state.currentShuffledOptions[choiceIdx];
+      document.querySelectorAll('#options-list .option-btn').forEach(b => (b.disabled = true));
+
+      const fb = document.getElementById('feedback-box');
+      const fbTitle = document.getElementById('fb-title');
+      const fbDesc = document.getElementById('fb-desc');
+      const fbTip = document.getElementById('fb-tip');
+      const chip = document.getElementById('star-reward-chip');
+      const actBtn = document.getElementById('fb-action-btn');
+
+      if (opt.correct) {
+        clickedBtn.classList.add('selected-correct');
+        SoundEngine.playGood();
+        state.completed.add(state.currentLevel);
+        renderLevelProgress();
+        viewGame.triggerEffect('celebrate');
+
+        fb.className = 'feedback-box good show';
+        fbTitle.textContent = `🎉 做得太棒了，${state.name}！`;
+        fbDesc.textContent = opt.feedback;
+        fbTip.textContent = opt.tip;
+
+        chip.style.display = 'inline-flex';
+        chip.textContent = `⭐ 获得专属守护星：【${lvl.starName}】`;
+
+        if (state.currentLevel < 7) {
+          const nextNum = state.currentLevel + 2;
+          actBtn.className = 'action-btn next-btn';
+          actBtn.textContent = `✨ 前往第 ${nextNum} 关`;
+          actBtn.onclick = () => {
+            SoundEngine.playClick();
+            loadLevel(state.currentLevel + 1);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          };
+        } else {
+          actBtn.className = 'action-btn next-btn';
+          actBtn.textContent = '🏆 全部通关！点亮我的校园微光守护证';
+          actBtn.onclick = () => {
+            SoundEngine.playGood();
+            openCertificate();
+          };
+        }
+        SoundEngine.speak(`${opt.feedback} 恭喜获得${lvl.starName}！`);
+      } else {
+        clickedBtn.classList.add('selected-wrong');
+        SoundEngine.playBad();
+        viewGame.triggerEffect('rewind');
+
+        fb.className = 'feedback-box bad show';
+        fbTitle.textContent = '⚠️ 糟糕，出现了不妙的后果…';
+        fbDesc.textContent = opt.feedback;
+        fbTip.textContent = opt.tip;
+        chip.style.display = 'none';
+
+        actBtn.className = 'action-btn rewind-btn';
+        actBtn.textContent = '⏳ 时光回溯，重新选择';
+        actBtn.onclick = () => {
+          SoundEngine.playRewind();
+          loadLevel(state.currentLevel, true);
+        };
+        SoundEngine.speak(`${opt.feedback} 别担心，点击时光回溯重新选择吧。`);
+      }
+
+      setTimeout(() => {
+        fb.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }, 80);
+    }
+
+    function openCertificate() {
+      SoundEngine.stopSpeak();
+      document.getElementById('cert-school-line').textContent = `${state.school} · ${state.grade}`;
+      document.getElementById('cert-name-line').textContent = `${state.name} 同学`;
+
+      const now = new Date();
+      document.getElementById('cert-date-line').textContent =
+        `颁发日期：${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日`;
+
+      const starsGrid = document.getElementById('cert-stars-grid');
+      starsGrid.innerHTML = '';
+      STAR_NAMES.forEach(sName => {
+        const div = document.createElement('div');
+        div.className = 'cert-star-item';
+        div.innerHTML = `⭐<br/>${sName}`;
+        starsGrid.appendChild(div);
+      });
+
+      showScreen('screen-cert');
+      setTimeout(() => {
+        viewCert.buildScene('cert', 'player', 'celebrate');
+        viewCert.triggerEffect('celebrate');
+      }, 60);
+    }
+
+    /* ============================================================
+       事件绑定与初始化
+    ============================================================ */
+    document.querySelectorAll('#grade-pills .grade-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#grade-pills .grade-pill').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        state.grade = btn.dataset.grade;
+        SoundEngine.playClick();
+      });
+    });
+
+    document.getElementById('btn-bgm').addEventListener('click', () => {
+      state.bgmOn = !state.bgmOn;
+      if (state.bgmOn) SoundEngine.startBgm();
+      else SoundEngine.stopBgm();
+      updateAudioButtons();
+    });
+
+    document.getElementById('btn-tts').addEventListener('click', () => {
+      state.ttsOn = !state.ttsOn;
+      if (!state.ttsOn) SoundEngine.stopSpeak();
+      updateAudioButtons();
+    });
+
+    document.getElementById('btn-start').addEventListener('click', () => {
+      const rawName = document.getElementById('input-name').value.trim();
+      const rawSchool = document.getElementById('input-school').value.trim();
+      state.name = rawName || '小宇';
+      state.school = rawSchool || '金康园小学';
+      state.hasStarted = true;
+      state.completed.clear();
+
+      // 用户点击开始后自动开启温柔背景音乐
+      state.bgmOn = true;
+      updateAudioButtons();
+      SoundEngine.startBgm();
+      SoundEngine.playGood();
+
+      showScreen('screen-game');
+      setTimeout(() => {
+        loadLevel(0);
+      }, 50);
+    });
+
+    document.getElementById('btn-read-again').addEventListener('click', () => {
+      const levels = getLevels(state.name, state.school, state.grade);
+      const lvl = levels[state.currentLevel];
+      if (!state.ttsOn) {
+        state.ttsOn = true;
+        updateAudioButtons();
+      }
+      SoundEngine.speak(`${lvl.story} ${lvl.question}`);
+    });
+
+    document.getElementById('btn-replay-anim').addEventListener('click', () => {
+      const levels = getLevels(state.name, state.school, state.grade);
+      const lvl = levels[state.currentLevel];
+      SoundEngine.playClick();
+      viewGame.buildScene(lvl.sceneType, lvl.activeChar, lvl.introAnim);
+      if (lvl.introAnim === 'bump') {
+        const sc = document.getElementById('stage-card');
+        sc.classList.remove('stage-shake');
+        void sc.offsetWidth;
+        setTimeout(() => sc.classList.add('stage-shake'), 300);
+      }
+    });
+
+    document.getElementById('btn-restart').addEventListener('click', () => {
+      SoundEngine.stopSpeak();
+      SoundEngine.playClick();
+      showScreen('screen-home');
+      setTimeout(() => viewHome.buildScene('home', 'player', 'idle'), 60);
+    });
+
+    window.addEventListener('resize', () => {
+      viewHome.resize();
+      viewGame.resize();
+      viewCert.resize();
+    });
+
+    // Three.js 就绪回调（首页绝不自动朗读）
+    window.__onThreeLoaded = function () {
+      viewHome.buildScene('home', 'player', 'idle');
+      if (document.getElementById('screen-game').classList.contains('active')) {
+        loadLevel(state.currentLevel, true);
+      }
+    };
+
+    if (window.__threeReady || window.__threeFailed) {
+      window.__onThreeLoaded();
+    }
+
+    requestAnimationFrame(mainLoop);
+  </script>
+</body>
+</html>
